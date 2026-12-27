@@ -11,7 +11,7 @@ const STONE = '#cdb796', STONE2 = '#dccbad', DARK = '#2a2520', WHITE = '#e9e4d8'
 
 export async function landmarks(scene, S, Q, anim, D, calm = async () => 0) {
   const stone = kitMat(.62), plain = kitMat(.12); const K = new Kit(), P = new Kit();
-  cathedral(K, S); await calm(); bullring(P, K, S); await calm(); lighthouse(P, S, scene, anim); await calm(); pompidou(scene, S, P); await calm(); pergola(P, S); await calm(); theatre(scene, S); await calm(); market(P, K, S); await calm(); squares(P, K, S, scene, anim); await calm(); await calm(); beach(P, S, anim); await calm(); port(P, S); await calm(); muelle(scene, S, P, Q.dress, D); await calm(); marina(scene, S, P, K);
+  cathedral(K, S); await calm(); bullring(P, K, S); await calm(); lighthouse(P, S, scene, anim); await calm(); pompidou(scene, S, P); await calm(); pergola(P, S); await calm(); theatre(scene, S); await calm(); squares(P, K, S, scene, anim); await calm(); await calm(); beach(P, S, anim); await calm(); port(P, S); await calm(); muelle(scene, S, P, Q.dress, D); await calm(); marina(scene, S, P, K);
   // Alcazaba and Gibralfaro main towers
   tower(S, Q, 81, -284, 12, .45, 15, 705); tower(S, Q, 58, -262, 8, .45, 11, 703); tower(S, Q, 20, -222, 7, .6, 10, 704); tower(S, Q, 330, -505, 9, .2, 13, 706); tower(S, Q, 425, -520, 8, .2, 12, 707);
   scene.add(K.mesh(stone), P.mesh(plain)); await calm(); larios(scene, S); await calm(); await heroes(scene, S, Q, D, calm);
@@ -52,14 +52,6 @@ function pergola(P, S) { // Palmeral de las Sorpresas: a white ribbon that swell
   const rib = (f, w, h, d, c) => { for (let i = 0; i < 168; i++) { const q = j => { const s = Math.min(LEN - 1, j * 2), v = f(s), [x, z] = at(s, v); return [x, S.h(...at(s, 0)) + hy(s, v) + d, z]; }, a = q(i), b = q(i + 1), l = Math.hypot(b[0] - a[0], b[2] - a[2]); if (l < .1) continue; const g = new T.BoxGeometry(l + .04, h, w); P.geo(g, c, .26, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.atan2(-(b[2] - a[2]), b[0] - a[0]), 0, Math.atan2(b[1] - a[1], l)); } };
   rib(() => 0, .34, .3, -.42, '#e4e1d7'); rib(s => -half(s, -1) * .56, .1, .16, -.24, C); rib(s => half(s, 1) * .56, .1, .16, -.24, C);
   for (let c = 0, s = 6; s < LEN - 4; s += 14.5 + fr(c) * 3, c++) { const m = 5 + Math.floor(fr(c + 7) * 4), o = (fr(c + 3) - .5) * 3; for (let j = 0; j < m; j++) { const a = j / m * T0 + fr(c * 9 + j) * .7, R = 1.1 + fr(c * 5 + j) * 1.3, ds = Math.cos(a) * R * 1.3, v = o + Math.sin(a) * R, [x, z] = at(s + ds, v + mid(s) - mid(s + ds)), y = S.h(x, z), vv = v + mid(s) - mid(s + ds); P.cyl(x, y, z, .085, .085, S.h(...at(s + ds, 0)) - y + hy(s + ds, vv) - .3, C, 9, .2); P.cyl(x, y, z, .15, .15, .04, '#c9c6bd', 9); S.circle(x, z, .13, -50, y + 4.5); } }
-}
-
-function market(P, K, S) { // Atarazanas
-  const c = [-719, 65.6], r = Math.atan2(-43.6, 28.4), g = S.h(c[0], c[1]), y = 9.2, u = [28.4 / 52, 43.6 / 52], n = [50.6 / 60.3, -32.9 / 60.3]; P.push(c[0], g, c[1], r);
-  for (const [k, w, h] of [[-17, 15, 3.4], [0, 19, 5.6], [17, 15, 3.4]]) { P.gable(0, y + (k ? 0 : 1.4), k, w, h, 53, '#6d7f86', Math.PI / 2); if (!k) P.box(0, y, k, 53, 1.5, w, '#39444a'); }
-  P.pop(); for (const s of [-1, 1]) { const x = c[0] + u[0] * 26.7 * s, z = c[1] + u[1] * 26.7 * s, a = Math.atan2(u[0] * s, u[1] * s); P.push(x, g, z, a); P.arch(0, .1, 0, 12.5, 12.6, '#3d484d', 0, .3); const pc = ['#2b6cb0', '#d9a520', '#b23a2e', '#3f8f5a', '#e8e0cc']; for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) { const X = -4.8 + i * 1.2, Y = 5.2 + j * 1.35; if (Math.hypot(X, Math.max(0, Y - 6.2)) < 5.6) P.box(X, Y, .3, 1.02, 1.18, .08, pc[(i * 2 + j * 3) % 5], 0, 1.3); } P.box(0, .1, .3, 9, 4.6, .1, '#2b2a28', 0, .5); P.pop(); }
-  // Nasrid marble gate on the south side
-  const sx = c[0] - n[0] * 30.4, sz = c[1] - n[1] * 30.4, a = Math.atan2(-n[0], -n[1]); K.push(sx, g, sz, a); K.box(0, 0, -.6, 13, 11.5, 1.6, '#ddd3c0'); K.arch(0, 0, .22, 7.4, 8.8, '#efe8da', 0, .2, 0, 1); K.arch(0, 0, .4, 5.4, 7.2, '#2f2a26', 0, .12, 0, 1); for (const q of [-4.9, 4.9]) K.geo(new T.CircleGeometry(.7, 16), '#a88f6a', 0, q, 8.7, .23); for (let i = 0; i < 9; i++) K.box(-5.8 + i * 1.45, 11.5, -.6, .8, 1, 1.4, '#ddd3c0'); K.pop();
 }
 
 function fountain(P, x, z, S, r, h, tiers, scene, anim, col = '#d5cbb8') {
