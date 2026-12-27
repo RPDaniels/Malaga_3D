@@ -1,0 +1,26 @@
+// Traffic lights: posts and arms at the mapped crossings, one clock for the lamps and for the drivers
+import { T, U, lam } from './core.js';
+import { Kit } from './kit.js';
+export const CYCLE = 40; // seconds: each axis has 15 of green, 3 of amber, and waits out the other
+export const state = (t, off, g) => { const c = (((t + off + g * 20) % CYCLE) + CYCLE) % CYCLE; return c < 15 ? 0 : c < 18 ? 1 : 2; };
+const DK = '#1d2422', CASE = '#15191a', STEEL = '#5e6966';
+// lamps carry their number in aE: 11 red, 12 amber, 13 green, 14 don't walk, 15 walk
+function head(k, x, y, z) { k.push(x, y, z); k.box(0, 0, 0, .3, .98, .2, CASE); k.box(0, -.05, -.02, .46, 1.08, .03, CASE); for (let i = 0; i < 3; i++) { const Y = .81 - i * .32; k.geo(new T.CylinderGeometry(.105, .105, .03, 18).rotateX(Math.PI / 2), '#fff', 11 + i, 0, Y, .11); const v = new T.CylinderGeometry(.125, .125, .17, 14, 1, true, Math.PI * .5, Math.PI); v.rotateX(Math.PI / 2); v.rotateZ(Math.PI / 2); k.geo(v, CASE, 0, 0, Y, .19, 0); } k.pop(); }
+function small(k, y, ry) { k.push(0, y, 0, ry); k.box(0, 0, .16, .27, .56, .16, CASE); for (const [i, Y] of [[14, .41], [15, .15]]) { k.box(0, Y - .1, .245, .19, .2, .012, '#07090a'); const e = i; k.ball(0, Y + .062, .255, .021, '#fff', e, 8); if (i === 14) { k.box(0, Y - .015, .255, .055, .062, .01, '#fff', 0, e); for (const s of [-1, 1]) k.box(s * .014, Y - .08, .255, .02, .066, .01, '#fff', 0, e); } else { k.box(0, Y - .015, .255, .046, .06, .01, '#fff', 0, e); for (const s of [-1, 1]) k.geo(new T.BoxGeometry(.02, .075, .01), '#fff', e, s * .022, Y - .048, .255, 0, 0, s * .42); } } k.pop(); }
+function post(arm) {
+  const k = new Kit(); k.cyl(0, -.3, 0, .17, .15, .42, DK, 14); k.cyl(0, .12, 0, .1, .075, 2.6, DK, 14); k.box(0, 1.02, .1, .13, .2, .07, '#d8b53a'); k.cyl(0, 1.1, .14, .03, .03, .03, '#c9c9c4', 10); small(k, 2.0, Math.PI / 2); small(k, 2.0, -Math.PI / 2);
+  if (!arm) { k.cyl(0, 2.72, 0, .06, .05, 1.0, DK, 12); head(k, 0, 2.62, .17); } else { k.cyl(0, 2.7, 0, .085, .07, 3.0, STEEL, 12); let o = [0, 5.65, 0]; for (let i = 1; i <= 8; i++) { const t = i / 8, p = [-3.7 * t, 5.65 + .55 * Math.sin(t * Math.PI / 2), 0]; k.bar(o, p, .055 - .016 * t, STEEL, 0, 8); o = p; } k.bar([0, 4.9, 0], [-1.1, 5.92, 0], .025, STEEL); k.cyl(-3.55, 6.0, 0, .03, .03, .2, STEEL, 8); head(k, -3.55, 5.05, .06); head(k, 0, 2.62, .2); }
+  return k.geometry();
+}
+export function signals(scene, S, D) {
+  const mat = lam({ vertexColors: true, side: T.DoubleSide }, {
+    vp: 'attribute float aE;attribute vec2 aS;varying float vE;varying float vC;varying vec3 vW;', v: `vE=aE;vC=mod(uT+aS.x+aS.y*20.,${CYCLE}.);vW=(instanceMatrix*vec4(transformed,1.)).xyz;`, fp: 'varying float vE;varying float vC;varying vec3 vW;',
+    f: `{if(vE>10.5){float e=floor(vE+.5);float car=vC<15.?13.:vC<18.?12.:11.;float w=vC>=20.&&vC<33.?1.:vC>=33.&&vC<37.?step(.5,fract(vC*1.4)):0.;float on=e<13.5?(e==car?1.:0.):e<14.5?((vC>=20.&&vC<37.)?0.:1.):w;vec3 c=e<11.5?vec3(1.,.07,.04):e<12.5?vec3(1.,.55,.05):e<13.5?vec3(.05,1.,.45):e<14.5?vec3(1.,.1,.06):vec3(.1,1.,.4);diffuseColor.rgb=c*.07;totalEmissiveRadiance+=c*on*mix(2.6,2.,uNight);}
+    else{vec3 lt=texture2D(uLight,lightUV(vW.xz)).rgb;totalEmissiveRadiance+=diffuseColor.rgb*uNight*vec3(1.,.64,.32)*lt.g*.5;}}` });
+  const bins = new Map(), M = new T.Matrix4(), Y = new T.Vector3(0, 1, 0), q = new T.Quaternion(), one = new T.Vector3(1, 1, 1), all = [], G = [post(0), post(1)];
+  for (const [x, z, a, arm, off, g] of D.posts) { const y = S.h(x, z, 0); if (S.wet(x, z)) continue; const key = Math.floor(x / 300) + ',' + Math.floor(z / 300) + ',' + arm; bins.has(key) || bins.set(key, []); bins.get(key).push([x, y, z, a, off, g]); S.circle(x, z, .16, -50, y + 3.6); }
+  for (const [key, l] of bins) { const g = new T.BufferGeometry(), b = G[+key.split(',')[2]]; for (const n in b.attributes) g.setAttribute(n, b.attributes[n]); const s = new Float32Array(l.length * 2); l.forEach((p, i) => { s[i * 2] = p[4]; s[i * 2 + 1] = p[5]; }); g.setAttribute('aS', new T.InstancedBufferAttribute(s, 2)); g.boundingSphere = b.boundingSphere; const o = new T.InstancedMesh(g, mat, l.length); let cx = 0, cz = 0; l.forEach((p, i) => { o.setMatrixAt(i, M.compose(new T.Vector3(p[0], p[1], p[2]), q.setFromAxisAngle(Y, p[3]), one)); cx += p[0] / l.length; cz += p[2] / l.length; }); o.computeBoundingSphere(); o.castShadow = o.receiveShadow = true; scene.add(o); all.push([o, cx, cz]); }
+  // each stop line belongs to a lane: distance along the street, way of travel, clock
+  for (const [x, z, dx, dz, off, g] of D.stops) { let b = null, bd = 5; for (const l of S.near(x, z, l => l.rank >= 3)) for (let j = 1; j < l.pts.length; j++) { const [ax, az] = l.pts[j - 1], ex = l.pts[j][0] - ax, ez = l.pts[j][1] - az, L = Math.hypot(ex, ez) || 1, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L / L)), d = Math.hypot(x - ax - ex * t, z - az - ez * t), c = (ex * dx + ez * dz) / L; if (d < bd && Math.abs(c) > .7) { bd = d; b = [l, l.cum[j - 1] + t * L, Math.sign(c)]; } } if (b && S.walk.zebra(x, z)) b[1] -= b[2] * 2.7; /* short of the crossing, not on it */ if (b) (b[0].stops ||= []).push({ d: b[1], s: b[2], off, g }); }
+  return c => { for (const [o, x, z] of all) o.visible = Math.hypot(x - c.x, z - c.z) < 560 && c.y < 260; };
+}

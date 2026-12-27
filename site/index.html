@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Málaga soñada en 3D</title>
+<meta name="claude:search" content="A 3D exploration game set in the centre of Málaga, built from real map data. The player strolls the old town, the port and the beach on foot or flies over them as a seagull, finds landmarks and hidden jasmine posies, and changes the time of day. Golden light, tiled roofs, palms and sea. Also: open world, walking simulator, city explorer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Cinzel:wght@700&family=Figtree:wght@400;600;700&family=Lobster&family=Oswald:wght@600&family=Pacifico&family=Playfair+Display:wght@700&display=swap">
+<style>
+:root{color-scheme:light;--tile:#fbf8ef;--blue:#1b3f8f;--ink:#16254a;--sun:#f2a33a;--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--t:max(14px,env(safe-area-inset-top));--b:max(14px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#e9b98c;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+h1,h2,.sign,#start .tale{font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:600;line-height:1.05;margin:0}
+button{font:600 16px Figtree,system-ui,sans-serif;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;min-width:44px;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.tile{background:var(--tile);border-radius:4px;box-shadow:inset 0 0 0 3px var(--tile),inset 0 0 0 5px var(--blue),0 4px 18px #0b173055}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;padding:var(--t) max(5vw,var(--r)) max(5vh,var(--b)) max(5vw,var(--l));background:linear-gradient(#0d1c3f30,#0000 40%,#0d1c3fb8);color:#fff;transition:opacity .7s}
+#start h1 span{display:block;font-size:.5em;line-height:1;margin-top:.3em}#start h1{font-size:clamp(64px,15vw,168px);line-height:.9;padding-top:2vh;text-shadow:0 3px 30px #0d1c3f66}
+#start p{margin:auto 0 20px;max-width:46ch;font-size:17px;text-shadow:0 1px 8px #0d1c3f}
+#start .tale{margin:auto 0 14px;padding-top:10px;font-size:clamp(18px,1.9vw,23px);line-height:1.35;max-width:40ch}#who{display:flex;align-items:center;margin-bottom:16px}#who span{margin-right:14px;text-shadow:0 1px 8px #0d1c3f}#who button{padding:0 20px;color:#fff;background:#0d1c3f8c}#who button:nth-of-type(1){border-radius:4px 0 0 4px}#who button:nth-of-type(2){border-radius:0 4px 4px 0}#who [aria-checked=true]{background:var(--tile);color:var(--blue)}
+#go{display:flex;flex-wrap:wrap;gap:12px}
+#go button{padding:12px 22px;background:var(--tile);color:var(--blue);border-radius:4px;box-shadow:0 4px 18px #0b173055;font-size:17px}
+#go button:first-child{background:var(--sun);color:#1d1405}
+#go button:hover{filter:brightness(1.06)}
+#load{width:min(360px,100%);height:6px;background:#ffffff40;border-radius:3px;overflow:hidden}#load i{display:block;height:100%;width:0;background:var(--sun);transition:width .25s}
+#msg{margin:8px 0 0!important;font-size:15px!important}
+#gl{margin-top:12px;padding:0 14px;font-size:14px;color:#fff;background:#0d1c3f8c;border-radius:4px}
+#fin{position:fixed;inset:0;z-index:7;overflow:hidden;background:#7fa6cf;color:#fff;transition:opacity .7s}#fin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 60%;transform:scale(1.05);transition:transform 6s ease-out}#fin:not(.off) img{transform:none}
+#fin>div{position:absolute;inset:0;padding:calc(var(--t) + 2vh) var(--r) var(--b) max(5vw,var(--l));background:linear-gradient(100deg,#0d1c3fb0,#0d1c3f00 58%)}#fin h1{font-size:clamp(46px,8vw,112px);line-height:1;text-shadow:0 3px 30px #0d1c3f66}#fin p{margin:14px 0 20px;max-width:24ch;font-size:clamp(18px,2vw,25px);line-height:1.35;text-shadow:0 1px 8px #0d1c3f}
+#fin>div>div{display:flex;flex-wrap:wrap;gap:10px}#fin button{padding:12px 22px;background:var(--tile);color:var(--blue);border-radius:4px;box-shadow:0 4px 18px #0b173055;font-size:17px}#fx{background:var(--sun)!important;color:#1d1405!important}#fin button:hover{filter:brightness(1.06)}
+@media(max-aspect-ratio:1/1){#fin>div{background:linear-gradient(#0d1c3fb0,#0d1c3f00 48%)}#fin p{max-width:32ch}#fin img{object-position:60% 100%}}@media(max-height:480px){#fin p{margin:8px 0 12px}#fin h1{font-size:44px}#start h1{font-size:46px;line-height:1.1}#start h1 span{display:inline;font-size:1em;margin:0}}@media(prefers-reduced-motion:reduce){#fin img{transition:none;transform:none}}
+#start p.goal{margin:-8px 0 20px;font-size:19px;font-weight:600}#start small{margin-top:18px;font-size:13px;opacity:.85}#start a{color:inherit}
+.off{opacity:0;pointer-events:none;visibility:hidden}
+#hud{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}#hud>*{position:absolute}#hud button,#hud input,#time{pointer-events:auto}
+#sign{left:var(--l);top:var(--t);padding:13px 20px 12px;max-width:min(60vw,420px);color:var(--blue);font-size:clamp(20px,2.6vw,28px);transition:opacity .3s}
+#bar{right:var(--r);top:var(--t);display:flex;gap:8px}
+#bar button{width:48px;height:48px;background:var(--tile);border-radius:4px;color:var(--blue);box-shadow:0 3px 12px #0b173044;display:grid;place-items:center}
+#bar svg,.tb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#time{right:var(--r);top:calc(var(--t) + 58px);padding:14px 18px 10px;width:min(300px,86vw)}
+#time label{display:flex;justify-content:space-between;font-weight:600}#time input{width:100%;height:32px;accent-color:var(--blue);margin:2px 0}
+#time div{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#time div button{font-size:13px;border-radius:3px;color:var(--blue)}#time div button:hover{background:#1b3f8f18}
+#mini{left:var(--l);bottom:var(--b);width:clamp(108px,17vw,168px);aspect-ratio:1;border-radius:50%;background:#3f94b0;box-shadow:0 0 0 4px var(--tile),0 0 0 6px var(--blue),0 5px 18px #0b173066;overflow:hidden}
+#mini canvas{width:100%;height:100%;display:block}#mini button{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+#score{left:calc(var(--l) + clamp(108px,17vw,168px) + 20px);bottom:var(--b);color:#fff;font-weight:600;text-shadow:0 1px 6px #0b1730,0 0 2px #0b1730;line-height:1.7}
+#hint{right:var(--r);bottom:var(--b);color:#fff;text-align:right;line-height:1.9;text-shadow:0 1px 6px #0b1730,0 0 2px #0b1730;font-size:15px;width:max-content;max-width:calc(100vw - 370px);transition:opacity .6s}
+#hint b{display:inline-block;min-width:22px;padding:0 6px;border-radius:3px;background:#fbf8efe8;color:var(--blue);text-shadow:none;font-weight:600}
+#card{left:50%;top:calc(var(--t) + 66px);transform:translateX(-50%);width:min(440px,calc(100vw - 28px));padding:20px 24px 18px;transition:opacity .5s,transform .5s}#card.off{transform:translate(-50%,-14px)}
+#compass{left:50%;top:var(--t);width:280px;margin-left:-140px;text-align:center}#cp{display:block;width:100%;height:36px;border-radius:4px;box-shadow:0 2px 10px rgba(11,23,48,.28)}#cl{margin-top:3px;height:20px;font-size:14px;font-weight:600;color:#fff;text-shadow:0 1px 6px #0b1730,0 0 2px #0b1730;white-space:nowrap}@media(min-width:1001px){#sign{max-width:min(420px,calc(50vw - 170px))}}@media(max-width:1000px){#compass{width:200px;margin-left:-100px}#sign{top:calc(var(--t) + 64px)}#card{top:calc(var(--t) + 128px)}}@media(max-width:760px){#compass{left:var(--l);margin:0;width:calc(100vw - 2*var(--l) - 262px);min-width:96px}#cl{text-align:left}}
+#s2{all:unset;cursor:pointer;text-decoration:underline dotted 1px;text-underline-offset:5px}#s2:focus-visible{outline:2px solid #fff;outline-offset:3px}#card{cursor:pointer}#card:not(.off){pointer-events:auto}#card h2{font-size:28px;color:var(--blue)}#card p{margin:8px 0 0}
+#toast{left:50%;top:38%;transform:translateX(-50%);color:#fff;font-weight:600;font-size:19px;text-shadow:0 1px 8px #0b1730,0 0 2px #0b1730;text-align:center;width:max-content;max-width:86vw;transition:opacity .4s}
+#map{position:fixed;inset:0;background:#4095b1;display:flex;flex-direction:column;z-index:5;transition:opacity .25s}
+#map header{display:flex;align-items:center;gap:14px;padding:var(--t) var(--r) 12px var(--l);background:var(--tile);color:var(--blue);box-shadow:inset 0 -4px var(--tile),inset 0 -6px var(--blue)}#map h2{font-size:28px}#map header span{flex:1;color:var(--ink);font-size:15px}
+#map header button{padding:0 18px;background:var(--blue);color:#fff;border-radius:4px}
+#pan{flex:1;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+#sheet{position:relative;width:max(100%,1240px);aspect-ratio:1675/1300;cursor:crosshair;background:url(data/map.webp) 0 0/100% 100%}
+#sheet button{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center}#sheet button i{width:20px;height:20px;border-radius:50%;background:var(--tile);border:4px solid var(--blue);box-shadow:0 2px 6px #0b173077}#sheet button.ok i{background:var(--sun)}
+#sheet button span{position:absolute;top:33px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;line-height:1.2;padding:2px 7px;border-radius:3px;background:#fbf8efe6;color:var(--blue)}
+#sheet button.up span{top:auto;bottom:33px}
+#me{position:absolute;width:26px;height:26px;margin:-13px;pointer-events:none}
+#fade{position:fixed;inset:0;background:#f6e6cd;pointer-events:none;opacity:0;transition:opacity .3s;z-index:6}#fade.on{opacity:1}
+#touch{display:none;inset:0}.touch #touch{display:block}.touch #hint{display:none}
+#stick{position:absolute;left:var(--l);bottom:calc(var(--b) + 128px);width:128px;height:128px;border-radius:50%;background:#fbf8ef38;box-shadow:inset 0 0 0 2px #fbf8efaa}#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fbf8efdd}
+.tb{position:absolute;right:var(--r);width:64px!important;height:64px;border-radius:50%;background:#fbf8efe0;color:var(--blue);display:grid;place-items:center;touch-action:none}#tj{bottom:var(--b)}#tf{bottom:calc(var(--b) + 78px)}
+@media(max-width:560px){#sign{top:calc(var(--t) + 58px);max-width:70vw}#card{top:calc(var(--t) + 122px)}#score{font-size:14px}#bar button{width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#help{position:fixed;inset:0;z-index:6;display:grid;place-items:center;padding:var(--t) var(--r) var(--b) var(--l);background:#0d1c3f73;transition:opacity .2s}#help>.tile{width:min(860px,100%);max-height:100%;overflow:auto;touch-action:pan-y;padding:22px 26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:18px 34px}
+#help header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--blue)}#help h2{font-size:34px}#help header button{padding:0 18px;background:var(--blue);color:#fff;border-radius:4px}#help h3{margin:0 0 6px;font-size:17px;color:var(--blue)}#help p{margin:0}
+#help .goal{grid-column:1/-1;column-span:all}#help dl{display:grid;grid-template-columns:minmax(0,min(11.5em,44%)) 1fr;gap:5px 12px;margin:0}#help dd{margin:0}#help b{display:inline-block;min-width:24px;padding:0 6px;text-align:center;border-radius:3px;background:#1b3f8f1c;color:var(--blue);font-weight:600}.fingers,.touch .keys{display:none}.touch .fingers{display:block}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Vista 3D de Málaga"></canvas>
+<div id="hud" class="off">
+  <div id="sign" class="tile sign off"></div>
+  <div id="bar">
+    <button id="bH" aria-label="Instrucciones del juego" title="Instrucciones (H)"><svg viewBox="0 0 24 24"><path d="M8.2 9a3.9 3.9 0 1 1 5.6 3.5c-1.2.6-1.8 1.3-1.8 2.7M12 19.2v.1"/></svg></button>
+    <button id="bC"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.6"/><path d="M4.8 20.5c0-4.6 3-7.3 7.2-7.3s7.2 2.7 7.2 7.3"/></svg></button>
+    <button id="bT" aria-label="Cambiar la hora" title="Hora (T)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></button>
+    <button id="bS" aria-label="Sonido" title="Sonido (N)"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wv" d="M15.5 9a4.3 4.3 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
+    <button id="bM" aria-label="Abrir el mapa" title="Mapa (M)"><svg viewBox="0 0 24 24"><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20zM9 4v13.5M15 6.5V20"/></svg></button>
+  </div>
+  <div id="time" class="tile off"><label for="hr"><span>Hora</span><output id="ho">21:00</output></label><input id="hr" type="range" min="0" max="24" step="0.05"><div><button data-h="8">Mañana</button><button data-h="14">Mediodía</button><button data-h="20.3">Atardecer</button><button data-h="23">Noche</button></div></div>
+  <div id="mini"><canvas id="mc" width="336" height="336"></canvas><button id="mb" aria-label="Abrir el mapa"></button></div>
+  <div id="compass" role="img" aria-label="Brújula"><canvas id="cp"></canvas><div id="cl"></div></div>
+  <div id="score"><div id="s1"></div><button id="s2" title="Pista (B)"></button></div>
+  <div id="hint"></div>
+  <div id="card" class="tile off"><h2 id="cn"></h2><p id="ct"></p></div>
+  <div id="toast" class="off"></div>
+  <div id="touch"><div id="stick"><i></i></div><button id="tf" class="tb" aria-label="Volar o caminar"><svg viewBox="0 0 24 24"><path d="M2 9c4-3 7-2 10 3 3-5 6-6 10-3-4 0-7 2-10 7C9 11 6 9 2 9z"/></svg></button><button id="tj" class="tb" aria-label="Saltar o subir"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></div>
+</div>
+<div id="map" class="off"><header><h2>Málaga</h2><span>Toca cualquier punto para ir allí.</span><button id="mx">Cerrar</button></header><div id="pan"><div id="sheet"><svg id="me" viewBox="0 0 26 26"><path d="M13 2l8 21-8-5-8 5z" fill="#c2281d" stroke="#fff" stroke-width="2"/></svg></div></div></div>
+<div id="help" class="off" role="dialog" aria-modal="true" aria-labelledby="hT"><div class="tile"><header><h2 id="hT">Cómo se juega</h2><button id="hx">Cerrar</button></header>
+<section class="goal"><h3>El objetivo</h3><p><strong>Encuentra las 24 biznagas de Málaga.</strong> Son ramilletes de jazmín que brillan con un rayo de luz, repartidos por toda la ciudad. A algunas solo se llega volando. Cuando las tengas todas, te espera un premio.</p></section>
+<section class="keys"><h3>A pie</h3><dl><dt><b>W</b> o <b>↑</b></dt><dd>Andar</dd><dt><b>S</b> o <b>↓</b></dt><dd>Ir hacia atrás</dd><dt><b>A</b> <b>D</b> o <b>←</b> <b>→</b></dt><dd>Girar</dd><dt>Ratón</dt><dd>Mover la cámara alrededor; al andar, vas hacia donde miras</dd><dt><b>Mayús</b> + andar</dt><dd>Correr</dd><dt><b>Espacio</b></dt><dd>Saltar</dd><dt>Rueda del ratón</dt><dd>Acercar o alejar la vista</dd></dl></section>
+<section class="keys"><h3>Volando</h3><dl><dt><b>F</b></dt><dd>Levantar el vuelo o posarse</dd><dt><b>W</b> / <b>S</b></dt><dd>Acelerar / frenar; al soltar, se mantiene la velocidad</dd><dt><b>Mayús</b> + <b>W</b></dt><dd>Acelerar hasta el máximo</dd><dt>Ratón</dt><dd>Girar, subir y bajar</dd><dt><b>Espacio</b></dt><dd>Ganar altura</dd></dl></section>
+<section class="keys"><h3>Otras teclas</h3><dl><dt><b>M</b></dt><dd>Mapa: pulsa un punto para ir allí</dd><dt><b>B</b></dt><dd>Pista: la biznaga más cercana</dd><dt><b>T</b></dt><dd>Cambiar la hora del día</dd><dt><b>C</b></dt><dd>Cambiar entre chico y chica</dd><dt><b>N</b></dt><dd>Sonido</dd><dt><b>H</b></dt><dd>Estas instrucciones</dd><dt><b>O</b></dt><dd>Ocultar los botones para hacer fotos</dd><dt><b>Esc</b></dt><dd>Soltar el ratón o cerrar</dd></dl></section>
+<section class="fingers"><h3>Con los dedos</h3><dl><dt>Círculo de la izquierda</dt><dd>Andar y girar; llévalo hasta arriba para correr. Volando, arriba acelera y abajo frena</dd><dt>Arrastrar por la pantalla</dt><dd>Mover la cámara alrededor</dd><dt>Botón de la gaviota</dt><dd>Levantar el vuelo o posarse</dd><dt>Botón de la persona</dt><dd>Cambiar entre chico y chica</dd><dt>Botón de la flecha</dt><dd>Saltar, o subir si vuelas</dd></dl></section>
+<section><h3>Orientarse</h3><p>La brújula de arriba marca hacia dónde miras: N norte, E este, S sur, O oeste. Los círculos azules son los lugares cercanos; al ponerte uno delante, debajo sale su nombre y la distancia. El mar queda al sur.</p></section>
+<section><h3>Consejos</h3><p>Abajo ves cuántas biznagas llevas. Si no encuentras más, pulsa ese contador o la tecla B: te dirá dónde está la más cercana. De paso, acércate a los lugares del mapa para descubrirlos. Los carteles se cierran al pulsarlos. Junto a las estatuas aparece quién es cada una. No hay tiempo ni enemigos: puedes pasear sin prisa.</p></section></div></div>
+<div id="start"><h1>Málaga <span>soñada en 3D</span></h1><p class="tale">Una gaviota soñaba que era un humano... soñando que era una gaviota. Y en su sueño se adentró en Málaga buscando biznagas mágicas...</p><p class="goal">Tu misión: encontrar las 24 biznagas escondidas por la ciudad.</p>
+  <div id="who" role="radiogroup" aria-label="Tu personaje"><span>Tu personaje</span><button id="w0" role="radio">Chico</button><button id="w1" role="radio">Chica</button></div>
+  <div id="go" hidden><button id="g1">Empezar a pasear</button><button id="g2">Volar como gaviota</button><button id="g3">Cómo se juega</button></div>
+  <div id="lw" style="width:100%"><div id="load"><i></i></div><p id="msg">Cargando la ciudad…</p></div>
+  <button id="gl" hidden></button>
+  <small>Datos del mapa: <a href="https://www.openstreetmap.org/copyright">© colaboradores de OpenStreetMap</a>, <a href="https://overturemaps.org">Overture Maps</a>. Relieve: Terrain Tiles. Personas: MakeHuman (CC0).</small></div>
+<div id="fin" class="off" role="dialog" aria-modal="true" aria-labelledby="fh"><picture><source media="(max-aspect-ratio:1/1)" data-s="data/fin_v.webp"><img id="fi" data-s="data/fin.webp" alt="Una gaviota con las alas abiertas sobre una barca de espetos, en la playa de la Malagueta"></picture>
+  <div><h1 id="fh">¡Enhorabuena!</h1><p>Has encontrado las <span id="fn">24</span> biznagas de «Málaga soñada en 3D». Te has ganado un espeto.</p><div><button id="fx">Seguir paseando</button><button id="fr">Esconder otra vez las biznagas</button></div></div></div>
+<div id="fade"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

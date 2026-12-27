@@ -1,0 +1,53 @@
+// Small modelling kit: merges coloured solids into one mesh
+import { T, lam, LITE, Buf, once } from './core.js';
+const _c = new T.Color(), F6 = [[3, 2, 6, 7, 0, 0, 1], [2, 1, 5, 6, 1, 0, 0], [0, 3, 7, 4, -1, 0, 0], [7, 6, 5, 4, 0, 1, 0], [0, 1, 2, 3, 0, -1, 0], [1, 0, 4, 5, 0, 0, -1]], M1 = new T.Matrix4(), M2 = new T.Matrix4(), N3 = new T.Matrix3(), V3 = new T.Vector3(), E3 = new T.Euler(), P8 = new Float64Array(24);
+const few = (n, r) => LITE ? Math.min(n, r < .12 ? 4 : r < .5 ? 6 : r < 2.5 ? 10 : 20) : n;
+const octa = (() => { const g = new T.OctahedronGeometry(1, 0); return g.index ? g.toNonIndexed() : g; })();
+export class Kit {
+  constructor() { this.fresh(); this.m = new T.Matrix4(); this.s = []; }
+  fresh() { this.p = new Buf(); this.n = new Buf(Int8Array, 256, 127); this.c = new Buf(Uint16Array, 256, 65535); this.e = new Buf(); this.q = []; }
+  push(x = 0, y = 0, z = 0, ry = 0, sc = 1) { this.s.push(this.m.clone()); this.m.multiply(M1.makeRotationY(ry).setPosition(x, y, z)); if (sc !== 1) this.m.multiply(M1.makeScale(sc, sc, sc)); return this; }
+  pop() { this.m = this.s.pop(); return this; }
+  geo(g, col, em = 0, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) {
+    const M = M1.multiplyMatrices(this.m, M2.makeRotationFromEuler(E3.set(rx, ry, rz, 'YXZ')).setPosition(x, y, z));
+    if (LITE) { g.boundingBox || g.computeBoundingBox(); const b = g.boundingBox, w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, big = Math.max(w, h, d), sm = Math.min(w, h, d), mid = w + h + d - big - sm; // crumbs go, small round things become eight-sided
+      if (big < .2 * LITE || mid < .085 * LITE && big < (LITE > 1 ? 2.4 : 1.4)) return this; if (big < .32 * LITE && (g.index ? g.index.count : g.attributes.position.count) > 36) { M.multiply(M2.makeScale(Math.max(w, .02) / 2, Math.max(h, .02) / 2, Math.max(d, .02) / 2).setPosition((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2)); g = octa; } }
+    const N = N3.getNormalMatrix(M), v = V3, P = g.attributes.position, Q = g.attributes.normal, I = g.index, n = I ? I.count : P.count, o = this.p.length / 3; _c.set(col); this.p.need(n * 3); this.n.need(n * 3); this.c.need(n * 3); this.e.need(n); const A = this.p.a, B = this.n.a, C = this.c.a, r = Math.min(65535, Math.round(_c.r * 65535)), u = Math.min(65535, Math.round(_c.g * 65535)), w = Math.min(65535, Math.round(_c.b * 65535));
+    for (let i = 0, k = o * 3; i < n; i++, k += 3) { const j = I ? I.getX(i) : i; v.fromBufferAttribute(P, j).applyMatrix4(M); A[k] = v.x; A[k + 1] = v.y; A[k + 2] = v.z; v.fromBufferAttribute(Q, j).applyMatrix3(N).normalize(); B[k] = Math.round(v.x * 127); B[k + 1] = Math.round(v.y * 127); B[k + 2] = Math.round(v.z * 127); C[k] = r; C[k + 1] = u; C[k + 2] = w; this.e.a[o + i] = em; }
+    this.p.length += n * 3; this.n.length += n * 3; this.c.length += n * 3; this.e.length += n; this.q.push(o, n); return this;
+  }
+  box(x, y, z, w, h, d, col, ry = 0, em = 0, faces = 6) { // written straight into the lists: most of the city is made of boxes
+    if (LITE) { const a = Math.abs(w), b = Math.abs(h), c = Math.abs(d), big = Math.max(a, b, c), mid = a + b + c - big - Math.min(a, b, c); if (faces !== 3 && (big < .2 * LITE || mid < .085 * LITE && big < (LITE > 1 ? 2.4 : 1.4))) return this; if (faces === 6 && big < 1.2) faces = 5; }
+    const e = this.m.elements, c = Math.cos(ry), s = Math.sin(ry), X = w / 2, Z = d / 2, l = Math.hypot(e[0], e[1], e[2]), n = faces * 6, o = this.p.length / 3; _c.set(col); this.p.need(n * 3); this.n.need(n * 3); this.c.need(n * 3); this.e.need(n); const A = this.p.a, B = this.n.a, C = this.c.a, r = Math.min(65535, Math.round(_c.r * 65535)), g = Math.min(65535, Math.round(_c.g * 65535)), t = Math.min(65535, Math.round(_c.b * 65535));
+    for (let i = 0; i < 8; i++) { const a = (i & 3) === 1 || (i & 3) === 2 ? X : -X, q = (i & 3) > 1 ? Z : -Z, u = x + a * c + q * s, v = i > 3 ? y + h : y, w = z - a * s + q * c; P8[i * 3] = e[0] * u + e[4] * v + e[8] * w + e[12]; P8[i * 3 + 1] = e[1] * u + e[5] * v + e[9] * w + e[13]; P8[i * 3 + 2] = e[2] * u + e[6] * v + e[10] * w + e[14]; }
+    let k = o * 3; const face = (L, i, j, m, a, b, q) => { const u = a * c + q * s, w = -a * s + q * c, nx = Math.round((e[0] * u + e[4] * b + e[8] * w) / l * 127), ny = Math.round((e[1] * u + e[5] * b + e[9] * w) / l * 127), nz = Math.round((e[2] * u + e[6] * b + e[10] * w) / l * 127); for (let f = 0; f < 6; f++) { const v = (f === 1 ? i : f === 2 || f === 4 ? j : f === 5 ? m : L) * 3; A[k] = P8[v]; A[k + 1] = P8[v + 1]; A[k + 2] = P8[v + 2]; B[k] = nx; B[k + 1] = ny; B[k + 2] = nz; C[k] = r; C[k + 1] = g; C[k + 2] = t; k += 3; } }, F = this.faces || F6;
+    for (let i = 0; i < faces; i++) face(...F[i]); this.e.a.fill(em, o, o + n); this.p.length += n * 3; this.n.length += n * 3; this.c.length += n * 3; this.e.length += n; this.q.push(o, n); return this;
+  }
+  cyl(x, y, z, r0, r1, h, col, n = 16, em = 0, open = false, ry = 0) { return this.geo(new T.CylinderGeometry(r1, r0, h, few(n, Math.max(r0, r1)), 1, open), col, em, x, y + h / 2, z, ry); }
+  dome(x, y, z, r, col, sy = 1, n = 16, em = 0) { const g = new T.SphereGeometry(r, few(n, r), LITE ? 5 : 8, 0, 6.2832, 0, Math.PI / 2); g.scale(1, sy, 1); g.computeVertexNormals(); return this.geo(g, col, em, x, y, z); }
+  ball(x, y, z, r, col, em = 0, n = 10) { return this.geo(new T.SphereGeometry(r, few(n, r), LITE ? 5 : 7), col, em, x, y, z); }
+  arch(x, y, z, w, h, col, ry = 0, depth = .12, em = 0, horseshoe = 0) { // flat arched panel facing +z
+    const s = new T.Shape(), r = w / 2, k = horseshoe; s.moveTo(-r, 0); s.lineTo(-r, h - r); s.absarc(0, h - r + k * r * .3, r * (1 + k * .12), Math.PI + k * .3, -k * .3, true); s.lineTo(r, 0); s.closePath(); return this.geo(new T.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: LITE ? 4 : 10 }), col, em, x, y, z, ry);
+  }
+  prism(pts, y0, y1, col, em = 0) { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], -p[1]))), g = new T.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return this.geo(g, col, em, 0, y0, 0); }
+  gable(x, y, z, w, h, d, col, ry = 0) { const s = new T.Shape([new T.Vector2(-w / 2, 0), new T.Vector2(w / 2, 0), new T.Vector2(0, h)]), g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return this.geo(g, col, 0, x, y, z, ry); }
+  bar(a, b, r, col, em = 0, n = 6) { const A = new T.Vector3(...a), B = new T.Vector3(...b), L = A.distanceTo(B), g = new T.CylinderGeometry(r, r, L, LITE ? 3 : n); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize())); const c = A.add(B).multiplyScalar(.5); return this.geo(g, col, em, c.x, c.y, c.z); }
+  geometry() { // compact: bytes for normals and 16 bits for colours; the copies in memory go once the card has them
+    const g = new T.BufferGeometry(), big = this.n.length > 9000; g.setAttribute('position', new T.BufferAttribute(this.p.out(), 3)); g.setAttribute('normal', new T.BufferAttribute(this.n.out(), 3, true)); g.setAttribute('color', new T.BufferAttribute(this.c.out(), 3, true)); g.setAttribute('aE', new T.BufferAttribute(this.e.out(), 1)); g.computeBoundingSphere(); if (big) for (const k in g.attributes) once(g.attributes[k]); return g; }
+  mesh(mat, tile = 200) { // solids sorted from large to small, so that far away and in the shadow map only the large ones are drawn; what is spread over the city is cut into squares, to skip those out of sight
+    const Q = this.q, n = Q.length / 2, L = [], A = this.p.a; let tot = 0; for (let i = 1; i < Q.length; i += 2) tot += Q[i]; const one = (g, cut) => { const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; if (cut) { const B = g.boundingSphere, w = new T.Vector3(), f = LITE ? .55 : 1; m.onBeforeRender = (r, s, cam) => { const d = w.copy(B.center).applyMatrix4(m.matrixWorld).distanceTo(cam.position) - B.radius; g.setDrawRange(0, cut[d > 420 * f ? 3 : d > 170 * f ? 2 : d > 60 * f ? 1 : 0]); }; m.onBeforeShadow = () => g.setDrawRange(0, cut[2]); } return m; };
+    if (n <= 60 || tot !== this.p.length / 3) { const g = this.geometry(); this.fresh(); return one(g); }
+    for (let i = 0; i < n; i++) { let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; for (let j = Q[i * 2] * 3, e = j + Q[i * 2 + 1] * 3; j < e; j += 3) { const x = A[j], y = A[j + 1], z = A[j + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } const a = x1 - x0, b = y1 - y0, c = z1 - z0; L.push([a + b + c - Math.max(a, b, c) - Math.min(a, b, c), Q[i * 2], Q[i * 2 + 1], Math.floor((x0 + x1) / 2 / tile) * 1024 + Math.floor((z0 + z1) / 2 / tile)]); }
+    const bins = new Map(); for (const l of L) { const k = n > 1500 ? l[3] : 0; let b = bins.get(k); b || bins.set(k, b = []); b.push(l); } const S = [this.p, this.n, this.c, this.e], out = [];
+    for (const b of bins.values()) { b.sort((x, y) => y[0] - x[0]); let v = 0; const cut = [0, 0, 0], t = b.reduce((a, l) => a + l[2], 0), D = S.map((s, i) => new s.C(t * (i < 3 ? 3 : 1))); for (const [s, o, m] of b) { S.forEach((q, i) => { const w = i < 3 ? 3 : 1; D[i].set(q.a.subarray(o * w, (o + m) * w), v * w); }); v += m; if (s > 1.1) cut[2] = v; if (s > .5) cut[1] = v; if (s > .17) cut[0] = v; } cut.unshift(v);
+      const g = new T.BufferGeometry(); ['position', 'normal', 'color', 'aE'].forEach((k, i) => { const a = new T.BufferAttribute(D[i], i < 3 ? 3 : 1, i === 1 || i === 2); if (v > 3000) once(a); g.setAttribute(k, a); }); g.computeBoundingSphere(); out.push(one(g, cut)); }
+    this.fresh(); if (out.length === 1) return out[0]; const G = new T.Group(); G.add(...out); return G;
+  }
+}
+// stone / paint with weathering. aE: 0 floodlit stone, >0 glows by itself at night, <0 not lit
+export const kitMat = (flood = .5, o = {}) => lam({ vertexColors: true, side: T.DoubleSide, ...o }, {
+  key: 'kit' + flood, vp: 'attribute float aE;varying float vE;varying vec3 vW;varying vec3 vN0;', v: 'vE=aE;vW=(modelMatrix*vec4(transformed,1.)).xyz;vN0=normal;',
+  fp: 'varying float vE;varying vec3 vW;varying vec3 vN0;', f: `{vec3 a=abs(vN0);vec2 p=a.y>.6?vW.xz:a.x>a.z?vW.zy:vW.xy;float n=texture2D(uNoise,p*.045).r,m=texture2D(uNoise,p*.4).a;float w=max(length(dFdx(p)),length(dFdy(p)));
+  diffuseColor.rgb*=.80+.28*n+.14*(m-.5);if(a.y<.6){float r=fract(p.y/.62);diffuseColor.rgb*=1.-.13*(1.-smoothstep(.03,.03+w,r))*clamp(1.-w*3.,0.,1.);}
+  vec3 lt=texture2D(uLight,lightUV(vW.xz)).rgb;totalEmissiveRadiance+=diffuseColor.rgb*uNight*(vE>0.?vec3(vE):vE<0.?vec3(0.):vec3(1.,.64,.32)*(${flood.toFixed(2)}*(.55+.45*n)+lt.g*.3));}`
+});

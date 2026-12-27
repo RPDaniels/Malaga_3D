@@ -1,0 +1,31 @@
+// x, z in metres from the map origin; r = radius that counts as arriving; v = viewpoint [x, z, looking yaw]
+export const PLACES = [
+  { id: 'catedral', s: 'Catedral', up: 1, n: 'Catedral de la Encarnación', x: -368, z: -122, r: 34, t: 'La llaman la Manquita porque le falta la torre sur: las obras se detuvieron en 1782 y ahí sigue el muñón de columnas. La torre norte llega a unos 84 metros.' },
+  { id: 'larios', n: 'Calle Larios', x: -500, z: -70, r: 26, t: 'Abierta en 1891 para unir la plaza mayor con el puerto. Las esquinas curvas de sus edificios no son capricho: se pensaron para que corriera la brisa del mar.' },
+  { id: 'constitucion', s: 'Constitución', up: 1, n: 'Plaza de la Constitución', x: -536, z: -236, r: 26, t: 'Fue la plaza mayor de la ciudad durante siglos. La fuente de Génova, del siglo XVI, es una de sus piezas más antiguas.' },
+  { id: 'atarazanas', s: 'Atarazanas', n: 'Mercado de Atarazanas', x: -745, z: 104, r: 34, t: 'Aquí hubo un astillero nazarí. De él queda la gran puerta de mármol, integrada en el mercado de hierro y vidrio que Joaquín Rucoba levantó en el siglo XIX.' },
+  { id: 'teatro', n: 'Teatro Romano', x: -104, z: -249, r: 24, t: 'Construido en época de Augusto y enterrado durante siglos. Apareció en 1951, durante unas obras, al pie de la Alcazaba.' },
+  { id: 'alcazaba', up: 1, n: 'Alcazaba', x: 38, z: -262, r: 48, t: 'Palacio y fortaleza de los gobernantes musulmanes, levantada sobre todo en el siglo XI. Doble muralla, patios con agua y vistas al puerto.' },
+  { id: 'gibralfaro', s: 'Gibralfaro', n: 'Castillo de Gibralfaro', x: 385, z: -475, r: 70, t: 'Su nombre viene del faro que hubo en la cima. Yusuf I amplió el castillo en el siglo XIV para proteger la Alcazaba; en 1487 resistió meses de asedio.' },
+  { id: 'merced', n: 'Plaza de la Merced', x: -141, z: -470, r: 34, t: 'Pablo Picasso nació en una casa de esta plaza en 1881. El obelisco recuerda a Torrijos y a sus compañeros, fusilados en 1831.' },
+  { id: 'picasso', up: 1, n: 'Museo Picasso', x: -216, z: -268, a: 2.95, r: 24, t: 'Ocupa el palacio de Buenavista, del siglo XVI. Abrió en 2003 y guarda restos fenicios en el sótano.' },
+  { id: 'aduana', s: 'Aduana', n: 'Palacio de la Aduana', x: -160, z: -76, r: 26, t: 'Un palacio neoclásico empezado a finales del siglo XVIII. Desde 2016 es el Museo de Málaga, con bellas artes y arqueología.' },
+  { id: 'parque', s: 'Parque', n: 'Parque de Málaga', x: -60, z: 22, r: 42, t: 'Un jardín subtropical sobre terreno ganado al mar a finales del siglo XIX. Donde paseas entre palmeras y ficus, antes había agua.' },
+  { id: 'palmeral', s: 'Palmeral', n: 'Palmeral de las Sorpresas', x: -20, z: 122, r: 40, t: 'El Muelle 2 se abrió a la ciudad en 2011 con palmeras y una pérgola blanca que ondula junto al agua.' },
+  { id: 'pompidou', s: 'Pompidou', n: 'Centre Pompidou Málaga', x: 288, z: 34, r: 28, t: 'El Cubo abrió en 2015 como la primera sede del Pompidou fuera de Francia. Los vidrios de colores son obra de Daniel Buren.' },
+  { id: 'muelle1', n: 'Muelle Uno', x: 180, z: 300, r: 40, t: 'El paseo comercial del puerto, con los barcos a un lado y la sombra de las palmeras al otro. Abrió en 2011.' },
+  { id: 'farola', n: 'La Farola', x: 122, z: 515, r: 34, t: 'Uno de los pocos faros con nombre femenino en España. Alumbra desde 1817, y si la miras de noche verás girar la luz.' },
+  { id: 'malagueta', s: 'La Malagueta', n: 'Playa de la Malagueta', x: 540, z: 205, r: 48, t: 'La playa de la ciudad. Huele a espeto: sardinas ensartadas en una caña y asadas sobre una barca llena de arena.' },
+  { id: 'toros', s: 'Plaza de toros', n: 'Plaza de toros de la Malagueta', x: 465, z: -92, r: 60, t: 'Inaugurada en 1876, también de Joaquín Rucoba. Tiene dieciséis lados y se reconoce enseguida desde Gibralfaro.' },
+  { id: 'equitativa', n: 'La Equitativa', x: -470, z: 116, r: 24, t: 'El edificio de la torre y el templete, en la Alameda frente a Larios. Se levantó en los años cincuenta y hoy es el hotel Only YOU.' },
+  { id: 'tsoho', s: 'Teatro del Soho', n: 'Teatro del Soho', x: -532, z: 306, r: 22, t: 'Aquí estuvo el teatro Alameda. Antonio Banderas lo reabrió en 2019 con «A Chorus Line», y desde entonces produce aquí sus musicales.' },
+  { id: 'cac', s: 'MUCAC', n: 'MUCAC, Museo y Centro de Arte Contemporáneo', x: -846, z: 492, r: 30, t: 'Ocupa el antiguo mercado de mayoristas, de 1939, junto al río. Fue el CAC desde 2003 hasta 2024; ahora es una sede del MUCAC, cerrada de momento a la espera de obras.' },
+  { id: 'invisible', n: 'La Invisible', x: -553.8, z: -451, a: 4.42, r: 16, t: 'Casa burguesa de la calle Nosquera, terminada en 1876. Desde marzo de 2007 es un centro social y cultural que gestionan los propios vecinos, con un patio ajardinado en el interior.' },
+  { id: 'thyssen', s: 'Thyssen', n: 'Museo Carmen Thyssen', x: -628, z: -260, a: 2.5, r: 20, t: 'Abrió en 2011 en el palacio de Villalón, del siglo XVI. Guarda sobre todo pintura andaluza y española del siglo XIX.' },
+  { id: 'cervantes', up: 1, s: 'Teatro Cervantes', n: 'Teatro Cervantes', x: -257, z: -605, r: 24, t: 'Se inauguró en 1870, sobre otro teatro que se había quemado. El techo de la sala lo pintó Bernardo Ferrándiz, y aquí se celebra el Festival de Málaga.' },
+  { id: 'lariosc', s: 'Larios Centro', n: 'Centro comercial Larios', x: -1462, z: 484, r: 34, t: 'Abrió en 1996 junto a la plaza de la Solidaridad. Las ondas blancas recorren toda la fachada, y encima hay viviendas y un hotel.' },
+  { id: 'vialia', s: 'Vialia', n: 'Vialia y estación María Zambrano', x: -1374, z: 756, r: 40, t: 'La estación donde llega el AVE desde 2007, con el centro comercial dentro. Lleva el nombre de la filósofa de Vélez-Málaga. Los dos pabellones de los lados son de la estación antigua.' },
+];
+// jasmine posies to find; h: height above whatever is there, some only a gull can reach
+export const POSIES = [[-492, 10], [-541, -238], [-353, -148.4, 21], [-255, -76], [-141, -455], [-88, -249], [60, -285], [385, -500], [465, -150], [298, 16], [130, 536, 8], [-5, 118], [-190, 158], [30, 10], [200, 210], [560, 215], [1240, 40], [-472, 154, 13.5], [-719, 65, 7], [-390, 103], [87, -112], [-60, 905, 49], [-686, -168], [330, -505]];
+export const ALOFT = new Set([2, 8, 9, 10, 17, 18, 21, 23]); // the ones only the gull can reach (checked by walking the grid from the nearest streets)
