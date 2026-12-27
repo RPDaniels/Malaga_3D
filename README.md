@@ -4,6 +4,8 @@
 
 ![La bahía, el Parque y la Alcazaba vistos desde el vuelo de la gaviota](imagenes/panoramica.jpg)
 
+### [▶ Jugar ahora](https://rpdaniels.github.io/Malaga_3D/)
+
 Un paseo por el centro de Málaga en el navegador, a pie o volando como una gaviota. Tu misión es encontrar las **24 biznagas** escondidas por la ciudad. De camino puedes descubrir **25 lugares**, de la Catedral al Pompidou. No hay tiempo ni enemigos.
 
 | | |
@@ -43,7 +45,7 @@ Un paseo por el centro de Málaga en el navegador, a pie o volando como una gavi
 
 En el móvil se juega con los dedos: un círculo para andar y botones para volar y saltar.
 
-## Probarlo en tu ordenador
+## Ejecutarlo en tu ordenador
 
 El juego es la carpeta `site`: una página estática, sin compilación. Necesita un servidor local, porque los módulos de JavaScript no se cargan abriendo el archivo directamente:
 
