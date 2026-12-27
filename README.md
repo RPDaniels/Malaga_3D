@@ -83,3 +83,5 @@ Para un uso comercial de los contenidos, pide permiso abriendo una [incidencia](
 - **Motor 3D:** [Three.js](https://threejs.org) (MIT).
 
 Es una interpretación artística, no una reproducción exacta. Los nombres y marcas de comercios y monumentos pertenecen a sus titulares, que no están vinculados al proyecto.
+
+*Dedicado a Ana*
