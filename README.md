@@ -80,7 +80,7 @@ Para un uso comercial de los contenidos, pide permiso abriendo una [incidencia](
 ## Créditos
 
 - **Mapa:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), [Overture Maps Foundation](https://overturemaps.org). Los datos de calles y edificios están bajo la licencia ODbL, y los de comercios, bajo las [licencias de sus proveedores](https://docs.overturemaps.org/attribution/).
-- **Relieve:** Terrain Tiles.
+- **Relieve:** Terrain Tiles y, en los cerros, modelo digital del terreno [MDT05 CC-BY 4.0 scne.es](https://www.scne.es), adaptado.
 - **Personas:** MakeHuman (CC0).
 - **Guitarra:** [Meta Nylon Guitar](https://github.com/facebookincubator/meta-open-sound) (CC0).
 - **Motor 3D:** [Three.js](https://threejs.org) (MIT).
