@@ -1,5 +1,5 @@
 // Trees: six species, each with a near and a far model, drawn as instances by tile
-import { T, lam, BOX } from './core.js';
+import { T, lam, BOX, LOW } from './core.js';
 import { NOTREE, MORE } from './muelle.js';
 import { PLAQUES, BASINS } from './statues.js';
 const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -61,7 +61,7 @@ export class Forest {
       vp: 'varying vec3 vW;', v: 'vec3 wp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;float sw=smoothstep(2.,10.,transformed.y);transformed.x+=(sin(uT*1.1+wp.x*.11+wp.z*.07)+.4*sin(uT*2.7+wp.x*.5+transformed.y))*.09*sw;transformed.y+=sin(uT*1.9+wp.z*.4+transformed.x*.8)*.045*sw;vW=wp;', fp: 'varying vec3 vW;',
       f: '{vec3 lt=texture2D(uLight,lightUV(vW.xz)).rgb;float k=h21(floor(vW.xz/9.));diffuseColor.rgb*=(.86+.3*k)*1.35;diffuseColor.rgb*=mix(.7,1.,lt.r);vec3 V=normalize(vW-cameraPosition);totalEmissiveRadiance+=diffuseColor.rgb*uSunC*pow(max(dot(V,uSun),0.),4.)*.55*(1.-uNight);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.66,.33)*lt.g*uNight*.42;}'
     });
-    mat.shadowSide = T.DoubleSide; const M = models(), W = MORE.length ? [...D.trees, ...MORE.map((v, i) => i % 4 < 2 ? v * 16 : i % 4 === 3 ? v * 100 : v)] : D.trees, bins = new Map(), S_ = 120; this.mat = mat;
+    mat.shadowSide = T.DoubleSide; const M = models(), W = MORE.length ? [...D.trees, ...MORE.map((v, i) => i % 4 < 2 ? v * 16 : i % 4 === 3 ? v * 100 : v)] : D.trees, bins = new Map(), S_ = LOW ? 60 : 120; this.mat = mat;
     for (let i = 0; i < W.length; i += 4) { const x = W[i] / 16, z = W[i + 1] / 16; let k = W[i + 2], tall = 1; if (z < -620 && x === 0) continue; if (i < D.trees.length && k !== 1 && x > -330 && x < 235) { const d = z - 52 + (x + 300) * .342; if (Math.abs(d) < 15 && (Math.round(x / 5) % 4)) { k = 1; tall = 1.12; } } /* the date palms that line the Paseo del Parque */ if (x > -575 && x < -530 && z > -255 && z < -212) { if (x < -550) { k = 1; tall = 1.42; } else k = 3; } /* Plaza de la Constitución: the row is tall palms, the three by the fountain are orange trees */ if (NOTREE.some(p => Math.hypot(p[0] - x, p[1] - z) < p[2]) || k === 3 && S.tables?.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.9)) continue; if (PLAQUES.some(p => Math.hypot(p[0] - x, p[1] - z) < 4.5) || BASINS.some(p => Math.hypot(p[0] - x, p[1] - z) < 5)) continue; const key = (Math.floor((x - BOX.x0) / S_) * 64 + Math.floor((z - BOX.z0) / S_)) * 8 + k; let b = bins.get(key); b || bins.set(key, b = []); b.push(x, z, W[i + 3] / 100 * tall); this.spots.push([x, z, k]); if (k !== 3) S.circle(x, z, .28, -50, S.h(x, z) + 5); }
     const m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), s = new T.Vector3(), p = new T.Vector3(), size = {};
     for (const [key, b] of bins) {

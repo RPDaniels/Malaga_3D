@@ -167,8 +167,9 @@ export function makeWater() {
 
 // ---------- lighter version for phones: 0 everything, 1 light, 2 rescue, when the light one did not manage to load either
 const LS = { get: k => { try { return localStorage.getItem('malaga3d.' + k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem('malaga3d.' + k) : localStorage.setItem('malaga3d.' + k, v); } catch { } } };
-export const LITE = (() => { const q = +LS.get('lite0'), phone = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent), base = LS.get('lite0') === null ? phone ? 1 : 0 : q, fell = LS.get('boot'); return fell === null ? base : Math.min(2, Math.max(base, +fell + 1)); })();
-export const booting = on => { LS.set('boot', on ? LITE : null); }, chooseLite = v => { LS.set('lite0', v); LS.set('boot', null); }, forced = () => LS.get('boot') !== null;
+export const LOW = /[?&]ligera\b/.test(location.search), KEY = LOW ? ['ligera', 'boot.ligera'] : ['lite0', 'boot']; // LOW: the light version for modest computers, with settings of its own (see ligera.js)
+export const LITE = LOW ? Math.min(2, Math.max(1, +LS.get(KEY[0]), LS.get(KEY[1]) === null ? 1 : +LS.get(KEY[1]) + 1)) : (() => { const q = +LS.get('lite0'), phone = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent), base = LS.get('lite0') === null ? phone ? 1 : 0 : q, fell = LS.get('boot'); return fell === null ? base : Math.min(2, Math.max(base, +fell + 1)); })();
+export const booting = on => { LS.set(KEY[1], on ? LITE : null); }, chooseLite = v => { LS.set(KEY[0], v); LS.set(KEY[1], null); }, forced = () => LS.get(KEY[1]) !== null;
 // a growing typed array: eight bytes a number in a plain list is more than a phone can spare
 export class Buf {
   constructor(C = Float32Array, n = 256, s = 1) { this.C = C; this.a = new C(n); this.length = 0; this.s = s; }

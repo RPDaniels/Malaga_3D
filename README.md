@@ -6,6 +6,8 @@
 
 ### [▶ Jugar ahora](https://rpdaniels.github.io/Malaga_3D/)
 
+**¿Tu ordenador va justo?** [▶ Jugar a la versión ligera](https://rpdaniels.github.io/Malaga_3D/ligera/): la misma ciudad y las mismas biznagas, con mucho menos trabajo para la tarjeta gráfica.
+
 Un paseo por el centro de Málaga en el navegador, a pie o volando como una gaviota. Tu misión es encontrar las **24 biznagas** escondidas por la ciudad. De camino puedes descubrir **25 lugares**, de la Catedral al Pompidou. No hay tiempo ni enemigos.
 
 | | |
@@ -24,7 +26,7 @@ Un paseo por el centro de Málaga en el navegador, a pie o volando como una gavi
 - Comercios, bares y terrazas, gente paseando, tráfico y semáforos.
 - Cualquier hora del día, del amanecer a la noche.
 - Una alegría original para guitarra española como música de fondo.
-- Versión para ordenador y versión ligera para móvil.
+- Versión completa para ordenador, [versión ligera](https://rpdaniels.github.io/Malaga_3D/ligera/) para ordenadores modestos y gráficos ligeros en el móvil.
 
 ## Cómo se juega
 
@@ -54,11 +56,12 @@ cd site
 python3 -m http.server 8000
 ```
 
-Después, abre <http://localhost:8000>.
+Después, abre <http://localhost:8000>, o <http://localhost:8000/?ligera> para la versión ligera.
 
 ## Qué hay en el repositorio
 
 - `site/`: el juego, unos 33 MB. `js/` es el código, `data/` la ciudad, las texturas y la música, y `lib/` es Three.js.
+- `ligera/`: la dirección para compartir la versión ligera. Es el mismo juego de `site/`, abierto con `?ligera`; lo que cambia está en `site/js/ligera.js`.
 - `tools/`: los programas que generan los datos, los interiores, las personas y la música. No hacen falta para jugar. Algunos descargan datos o necesitan paquetes adicionales.
 
 ## Licencia
