@@ -212,11 +212,12 @@ function walls(D, S, Q) {
   const W = D.walls; let last = null;
   for (let i = 0; i < W.length; i += 5) {
     const ax = W[i] / 16, az = W[i + 1] / 16, bx = W[i + 2] / 16, bz = W[i + 3] / 16, k = W[i + 4], L = Math.hypot(bx - ax, bz - az); if (k === 3) continue;
-    const T_ = k === 1 ? .8 : k === 2 ? .35 : .13, h = k === 1 ? 6.2 : k === 2 ? 1.1 : 1.35, st = k === 1 ? ST.fort : k === 2 ? ST.hedge : ST.plain, dx = (bx - ax) / L, dz = (bz - az) / L, n = Math.max(1, Math.ceil(L / 12)), sd = 700 + (i % 3);
+    const T_ = k === 1 ? .8 : k === 2 ? .35 : .13, h = k === 1 ? 6.2 : k === 2 ? 1.1 : 1.35, st = k === 1 ? ST.fort : k === 2 ? ST.hedge : ST.plain, dx = (bx - ax) / L, dz = (bz - az) / L, n = Math.max(1, Math.ceil(L / (k === 1 ? 6 : S.fine((ax + bx) / 2, (az + bz) / 2) ? 4 : 12))), sd = 700 + (i % 3);
     for (let j = 0; j < n; j++) {
       if (inCut(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n) || inFar(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n)) continue; const x0 = ax + dx * L * j / n, z0 = az + dz * L * j / n, x1 = ax + dx * L * (j + 1) / n, z1 = az + dz * L * (j + 1) / n, g0 = S.h(x0, z0), g1 = S.h(x1, z1), e = k === 1 && j === 0 ? T_ * .6 : 0, e1 = k === 1 && j === n - 1 ? T_ * .6 : 0;
       const p = [[x0 - dx * e + dz * T_, z0 - dz * e - dx * T_], [x1 + dx * e1 + dz * T_, z1 + dz * e1 - dx * T_], [x1 + dx * e1 - dz * T_, z1 + dz * e1 + dx * T_], [x0 - dx * e - dz * T_, z0 - dz * e + dx * T_]];
-      const q = (u, v, a, b) => Q.wall(p[u][0], p[u][1], p[v][0], p[v][1], a - 2, b - 2, a + h, b + h, (a + b) / 2, st, sd, 0, h);
+      let low = 2; for (const c of p) low = Math.max(low, Math.max(g0, g1) - S.h(c[0], c[1]) + .5); for (const t of [.25, .5, .75]) for (const s of [-1, 1]) low = Math.max(low, Math.min(g0, g1) - S.h(x0 + (x1 - x0) * t + dz * T_ * s, z0 + (z1 - z0) * t - dx * T_ * s) + 1);
+      const q = (u, v, a, b) => Q.wall(p[u][0], p[u][1], p[v][0], p[v][1], a - low, b - low, a + h, b + h, (a + b) / 2, st, sd, 0, h);
       q(0, 1, g0, g1); q(2, 3, g1, g0); if (j === n - 1) q(1, 2, g1, g1); if (!j) q(3, 0, g0, g0);
       const Y = (i, g) => [p[i][0], g + h, p[i][1]], uv = [[0, 0], [1, 0], [1, 1]], tp = k === 1 ? ST.plain : st; Q.tri(Y(0, g0), Y(1, g1), Y(2, g1), tp, sd, uv); Q.tri(Y(0, g0), Y(2, g1), Y(3, g0), tp, sd, uv);
       S.seg(x0, z0, x1, z1, T_, Math.max(g0, g1) + h);
@@ -226,6 +227,6 @@ function walls(D, S, Q) {
   }
 }
 export function tower(S, Q, x, z, w, rot, h, seed = 702) {
-  const g = S.h(x, z), q = Q.box(x, z, w, w, rot, g - 3, g + h, ST.fort, seed, ST.flat, g); S.solid([q], -50, g + h, 4);
+  const g = S.h(x, z), low = Math.min(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => S.h(x + (a * Math.cos(rot) - b * Math.sin(rot)) * w / 2, z + (a * Math.sin(rot) + b * Math.cos(rot)) * w / 2))), q = Q.box(x, z, w, w, rot, Math.min(g - 3, low - 1), g + h, ST.fort, seed, ST.flat, g); S.solid([q], -50, g + h, 4);
   for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 1.8); for (let j = 0; j < n; j++) { const t = (j + .5) / n; Q.box(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 1, .45, Math.atan2(b[1] - a[1], b[0] - a[0]), g + h - .1, g + h + 1, ST.fort, seed); } }
 }

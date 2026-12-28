@@ -35,7 +35,10 @@ export function groundMaterial(whole) {
     if(p.x>-446.&&p.x<-341.&&p.y>74.&&p.y<214.){ // la Marina: brick setts with grey bands spreading from the fountain
       vec2 f=p-vec2(-384.,122.9);float r=length(f),an=atan(f.y,f.x);vec2 bk=vec2(p.x*.955-p.y*.296,p.x*.296+p.y*.955);float rw=floor(bk.y/.11);float bg=max(ln(bk.x+mod(rw,2.)*.11,.22,.005,a),ln(bk.y,.11,.005,a));vec3 br=mix(vec3(.50,.27,.20),vec3(.60,.36,.28),h21(vec2(floor(bk.x/.22+mod(rw,2.)*.5),rw))*fine)*(.88+.22*n1)*(1.-bg*.22);
       float band=min(abs(fract(an/.3927+.5)-.5)*.3927*r,abs(r-12.6));float gb=(1.-smoothstep(.42,.42+aw,band))*step(9.,r);gb=max(gb,1.-smoothstep(.4,.4+aw,abs(r-30.)));mar=mix(br,vec3(.56,.55,.52)*(.9+.16*n1),gb);}
-    vec3 col=mix(mix(pav,san,c.x*o.y),mix(con,dry,c.x),c.y);col=mix(col,gr,cv.g);col=mix(col,ear,cv.b);col=mix(col,mar,cv.a);
+    // a slope is never pavement: a bank is earth and scrub, and where the ground is cut to level a street it is a wall of rough stone
+    vec3 gn=normalize(cross(dFdx(vW),dFdy(vW)));float gy=abs(gn.y),sy=abs((vec4(normalize(vNormal),0.)*viewMatrix).y),bank=(1.-smoothstep(.90,.95,sy))*step(1.,vW.y),cut=(1.-smoothstep(.58,.66,mix(sy,gy,.3)))*step(1.,vW.y);
+    vec3 flat_=mix(mix(pav,san,c.x*o.y),mix(con,dry,c.x),c.y);vec3 col=mix(flat_,mix(dry,gr,.35),bank);col=mix(col,gr,cv.g);col=mix(col,ear,cv.b);col=mix(col,mar,cv.a);
+    if(cut>0.){vec2 wq=vec2(abs(gn.x)>abs(gn.z)?p.y:p.x,vW.y);float rw=floor(wq.y/.34);vec2 bq=vec2(wq.x/.62+mod(rw,2.)*.5+h21(vec2(rw,7.))*.3,wq.y/.34);vec2 bf=abs(fract(bq)-.5);float jt=max(smoothstep(.44,.49,bf.x),smoothstep(.40,.48,bf.y))*fine;vec3 sto=mix(vec3(.56,.47,.35),vec3(.47,.38,.28),h21(floor(bq))*fine+(1.-fine)*.5)*(.8+.3*n1+.16*(n3-.5)*fine)*(1.-jt*.32);col=mix(col,sto,cut);}
     // roadway: a gutter, a straight granite edge
     asp*=1.-.22*(1.-smoothstep(.28,.28+aw,dr))*clamp(1.6-a*1.5,0.,1.);col=mix(col,vec3(.60,.575,.53)*(.86+.2*n1),(1.-smoothstep(.30,.30+aw,-dr))*clamp(1.5-a*.9,0.,1.));col=mix(col,asp,cv.r);
     col*=mix(.42,1.,lt.r);

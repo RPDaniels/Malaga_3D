@@ -3,7 +3,19 @@ import { BOX } from './core.js';
 import { PIT, inPit, drop, tunnel, inCut, TUN, pom, POM, ger, lift, far } from './pit.js';
 const G = 20;
 export class Space {
-  constructor(D, water) { this.D = D; this.H = D.H; [, , , , this.C, this.NX, this.NZ] = D.box; this.cells = new Map(); this.raise(D); this.water = water; this.streets(); }
+  constructor(D, water) { this.D = D; this.H = D.H; [, , , , this.C, this.NX, this.NZ] = D.box; this.cells = new Map(); this.refine(D); this.raise(D); this.water = water; this.streets(); }
+  // near the streets of the hills a cell of the grid is cut into 5 x 5 (tools/level.py), so that the roadway is level from side to side
+  refine(D) {
+    const N = 5, R = N + 1, n = this.NX, C = this.C, { fi, fh, landV: V, landT: Q } = D; if (!fi) return; const ix = this.fi = new Int32Array(D.H.length).fill(-1), F = this.fh = new Float32Array(fh.length), id = new Map(), v = Array.from(V), t = [], W = (this.NX - 1) * N + 1;
+    for (let i = 0; i < V.length; i += 3) { const a = (V[i] / 16 - BOX.x0) / C * N, b = (V[i + 2] / 16 - BOX.z0) / C * N; if (a % N === 0 && b % N === 0) id.set(b * W + a, i / 3); } // the corners are shared with the ground around
+    for (let c = 0; c < fi.length; c++) {
+      const k = fi[c], i = k % n, j = (k - i) / n, p = D.H[k], q = D.H[k + 1], r = D.H[k + n], s = D.H[k + n + 1], w = []; ix[k] = c * R * R; let d = 0;
+      for (let b = 0; b < R; b++) for (let a = 0; a < R; a++) { const e = a / N, f = b / N, o = c * R * R + b * R + a; d += fh[o]; const y = F[o] = (e + f < 1 ? p + (q - p) * e + (r - p) * f : s + (r - s) * (1 - e) + (q - s) * (1 - f)) + d * 2, g = (j * N + b) * W + i * N + a; let m = id.get(g); if (m === undefined) { id.set(g, m = v.length / 3); v.push((BOX.x0 + (i + e) * C) * 16, y, (BOX.z0 + (j + f) * C) * 16); } else v[m * 3 + 1] = y; w.push(m); }
+      for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) { const o = b * R + a; t.push(w[o], w[o + R], w[o + 1], w[o + 1], w[o + R], w[o + R + 1]); }
+    }
+    const T = new Uint32Array(Q.length + t.length); T.set(Q); T.set(t, Q.length); D.landV = v; D.landT = T;
+  }
+  fine(x, z) { const i = Math.floor((x - BOX.x0) / this.C), j = Math.floor((z - BOX.z0) / this.C); return !!this.fi && i >= 0 && j >= 0 && i < this.NX && j < this.NZ && this.fi[j * this.NX + i] >= 0; }
   raise(D) { // the platform of the lighthouse, on the grid, on the land drawn from it and under the buildings
     const n = this.NX, F = this.F = new Float32Array(this.H.length), f = new Map(); for (let k = 0; k < F.length; k++) { const v = lift(BOX.x0 + k % n * this.C, BOX.z0 + Math.floor(k / n) * this.C); if (v > .01) { F[k] = v; f.set(k, v); } }
     for (const N of ['land', 'deck']) { const V = D[N + 'V'] = Float32Array.from(D[N + 'V']); for (let i = 0; i < V.length; i += 3) V[i + 1] += this.up(V[i] / 16, V[i + 2] / 16) * 64; } this.H = Float32Array.from(this.H); for (const [k, v] of f) this.H[k] += v * 64;
@@ -12,7 +24,7 @@ export class Space {
   // y, when given, is the height of whoever asks: it tells the road in the tunnel from the hill above it
   h(x, z, y) { if (inPit(x, z)) return PIT.y; const g = this.raw(x, z); if (z > 488 && z < 592 && x > 74 && x < 141) return far(x, z, g, this.up(x, z)); const t = tunnel(x, z, y); return t ? t.in ? t.F : t.cut ? g + (t.F - g) * t.e * t.e * (3 - 2 * t.e) : Math.max(g, t.hill) : x > 184 && x < 333 && z < 30 && z > -38 && (x < 262 || x > 325 || z > -14 && x < 279 || z < -14 && x < 280) ? ger(x, z, pom(x, z, g, y), y) : pom(x, z, g - drop(x, z), y); }
   roof(x, z, y) { const t = tunnel(x, z, y); return t?.in ? TUN.floor(t.s) + TUN.vault(t.t) : 1e9; }
-  raw(x, z) { const u = Math.min(Math.max((x - BOX.x0) / this.C, 0), this.NX - 1.001), v = Math.min(Math.max((z - BOX.z0) / this.C, 0), this.NZ - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, H = this.H, k = j * this.NX + i, p = H[k], q = H[k + 1], r = H[k + this.NX], t = H[k + this.NX + 1]; return (a + b < 1 ? p + (q - p) * a + (r - p) * b : t + (r - t) * (1 - a) + (q - t) * (1 - b)) / 64; }
+  raw(x, z) { const u = Math.min(Math.max((x - BOX.x0) / this.C, 0), this.NX - 1.001), v = Math.min(Math.max((z - BOX.z0) / this.C, 0), this.NZ - 1.001), i = u | 0, j = v | 0, k = j * this.NX + i, o = this.fi ? this.fi[k] : -1; let a = u - i, b = v - j, H = this.H, p, q, r, t; if (o >= 0) { a *= 5; b *= 5; const c = Math.min(a | 0, 4), d = Math.min(b | 0, 4), m = o + d * 6 + c; a -= c; b -= d; H = this.fh; p = H[m]; q = H[m + 1]; r = H[m + 6]; t = H[m + 7]; } else { p = H[k]; q = H[k + 1]; r = H[k + this.NX]; t = H[k + this.NX + 1]; } return (a + b < 1 ? p + (q - p) * a + (r - p) * b : t + (r - t) * (1 - a) + (q - t) * (1 - b)) / 64; }
   wet(x, z) { const i = Math.floor(x - BOX.x0), j = Math.floor(z - BOX.z0); if (i < 0 || j < 0 || i >= 3350 || j >= 2600) return true; const k = j * 3350 + i; return (this.water[k >> 3] >> (k & 7) & 1) === 1; }
   add(x0, z0, x1, z1, o) { for (let i = Math.floor(x0 / G); i <= Math.floor(x1 / G); i++) for (let j = Math.floor(z0 / G); j <= Math.floor(z1 / G); j++) { const k = i * 4096 + j; let c = this.cells.get(k); c || this.cells.set(k, c = []); c.push(o); } }
   solid(rings, lo, hi, st = 0) { const o = { rings, lo, hi, st }; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of rings[0]) { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); } this.add(a, b, c, d, Object.assign(o, { a, b, c, d })); return o; }
