@@ -26,6 +26,9 @@ n.x*=sd;
 vNormal=normalize(normalMatrix*n);
 #endif
 
+  }else if(aW.y>2.5){ // tail: closes on the power stroke, opens when gliding, and its tip trails the body
+    float l=aW.w,b=aW.z,a=uF.y;vec3 q=transformed;q.xz=r2(-b*(.10-.16*a*max(0.,-cos(uF.x))))*(q.xz-aP.xz)+aP.xz;
+    q.y+=l*l*(.05*sin(uF.x-1.9)*a+.006*sin(uF.z*13.+b*5.)*uF.w);transformed=q;
   }`;
 const gullMat = uF => lam({ vertexColors: true, side: T.DoubleSide }, { key: 'gull', u: { uF }, vp: '#define VN\nattribute float aE;varying float vE;varying vec3 vW;' + VP, v: FLAP + 'vE=aE;vW=(modelMatrix*vec4(transformed,1.)).xyz;',
   fp: 'varying float vE;varying vec3 vW;', f: 'if(!gl_FrontFacing){float y=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.93,.90)*(.55+.62*y),smoothstep(.05,.3,y));totalEmissiveRadiance+=diffuseColor.rgb*(uSunC*.10+vec3(.10,.13,.17))*(1.-uNight);}totalEmissiveRadiance+=diffuseColor.rgb*(vec3(1.,.7,.42)*texture2D(uLight,lightUV(vW.xz)).g*uNight*.55+max(vE,0.)*uNight+uNight*.08);' });
@@ -49,8 +52,17 @@ function wings() {
   const g = new T.BufferGeometry(), m = p.length / 3; const both = (a, k, f) => { const o = new Float32Array(a.length * 2); o.set(a); o.set(a, a.length); f && f(o); return new T.BufferAttribute(o, k); };
   g.setAttribute('position', both(p, 3, o => { for (let i = 0; i < o.length / 3; i++) if (i >= m) o[i * 3] *= -1; })); g.setAttribute('normal', both(n, 3, o => { for (let i = m; i < m * 2; i++) o[i * 3] *= -1; })); g.setAttribute('color', both(c, 3)); g.setAttribute('aW', both(w, 4, o => { for (let i = 0; i < m * 2; i++) o[i * 4] = i < m ? 1 : -1; })); g.setAttribute('aP', both(v, 3)); g.setAttribute('aE', new T.BufferAttribute(new Float32Array(m * 2), 1)); g.setIndex([...ix, ...ix.map((_, i) => ix[i - i % 3 + [0, 2, 1][i % 3]] + m)]); g.boundingSphere = new T.Sphere(new T.Vector3(), 1.7); return g;
 }
+function tail() { // twelve overlapping feathers in a shallow fan, with short coverts over their roots
+  const p = [], n = [], c = [], w = [], v = [], ix = [], col = new T.Color();
+  const row = (N, z0, x0, y0, L, W, fan, dip) => { for (let i = 0; i < N; i++) { const t = i / (N - 1) * 2 - 1, a = t * fan, dx = Math.sin(a), dz = -Math.cos(a), x = t * x0, y = y0 - Math.abs(t) * .020 + (i % 2) * .0015, len = L * (1 - .07 * t * t), k = p.length / 3, M = 9;
+    for (let j = 0; j <= M; j++) { const l = j / M, wd = W * (.55 + .45 * Math.min(1, l * 1.7)) * (l > .86 ? Math.sqrt(1 - ((l - .86) / .14) ** 2 * .93) : 1);
+      for (let q = -2; q <= 2; q++) { const e = q / 2 * wd; p.push(x + dx * len * l - dz * e, y - Math.abs(q) * .0022 - (l * dip + l * l * .10) * len - Math.abs(t) * l * .018, z0 + dz * len * l + dx * e); n.push(q * .22 + t * .18, 1, 0); const f = (q === 0 ? .66 : Math.abs(q) === 2 ? .62 : 1) * (.74 + .26 * Math.min(1, l * 1.5)); col.set(C.w); c.push(col.r * f, col.g * f, col.b * f); w.push(0, 3, t, l); v.push(x, y, z0); } }
+    for (let j = 0; j < M; j++) for (let q = 0; q < 4; q++) { const o = k + j * 5 + q; ix.push(o, o + 1, o + 6, o, o + 6, o + 5); } } };
+  row(12, -.45, .042, .036, .39, .040, .56, .20); row(7, -.36, .045, .050, .23, .036, .26, .10);
+  const g = new T.BufferGeometry(), F = (a, k) => new T.Float32BufferAttribute(a, k); g.setAttribute('position', F(p, 3)); g.setAttribute('normal', F(n, 3)); g.setAttribute('color', F(c, 3)); g.setAttribute('aW', F(w, 4)); g.setAttribute('aP', F(v, 3)); g.setAttribute('aE', F(new Array(p.length / 3).fill(0), 1)); g.setIndex(ix); g.boundingSphere = new T.Sphere(new T.Vector3(), 1.7); return g;
+}
 function body(st) { // one smooth skin from bill to tail; standing, the neck goes up
-  const nk = z => { const t = Math.min(1, Math.max(0, (z - .28) / .16)); return st ? t * t * (3 - 2 * t) : 0; }, up = nk(1) * .17, bk = nk(1) * .13, k = new Kit(), S = [[.60, .055, .012, .016], [.575, .058, .045, .05], [.53, .066, .078, .084], [.47, .072, .093, .098], [.41, .064, .092, .098], [.34, .042, .094, .102], [.25, .018, .122, .128], [.13, .002, .150, .152], [0, -.004, .158, .152], [-.14, 0, .140, .128], [-.27, .012, .106, .092], [-.38, .022, .070, .056], [-.47, .028, .045, .03]], N = 18, v = [], q = [], P = [], cc = [];
+  const nk = z => { const t = Math.min(1, Math.max(0, (z - .28) / .16)); return st ? t * t * (3 - 2 * t) : 0; }, up = nk(1) * .17, bk = nk(1) * .13, k = Object.assign(new Kit(), { full: true }), S = [[.60, .055, .012, .016], [.575, .058, .045, .05], [.53, .066, .078, .084], [.47, .072, .093, .098], [.41, .064, .092, .098], [.34, .042, .094, .102], [.25, .018, .122, .128], [.13, .002, .150, .152], [0, -.004, .158, .152], [-.14, 0, .140, .128], [-.27, .012, .106, .092], [-.38, .024, .078, .054], [-.47, .022, .064, .030], [-.56, .010, .046, .008]], N = 18, v = [], q = [], P = [], cc = [];
   S.forEach(([z, y, rx, ry]) => { y += up * nk(z); z -= bk * nk(z); for (let i = 0; i <= N; i++) { const a = i / N * 6.2832; P.push([Math.cos(a) * rx, y + Math.sin(a) * ry * (Math.sin(a) < 0 ? 1.06 : 1), z]); } });
   const g = new T.BufferGeometry(); for (let j = 0; j < S.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; q.push(a, b + 1, a + 1, a, b, b + 1); } g.setAttribute('position', new T.Float32BufferAttribute(P.flat(), 3)); g.setIndex(q); g.computeVertexNormals(); const nn = g.attributes.normal; for (let j = 0; j < S.length; j++) { const a = j * (N + 1), b = a + N, x = nn.getX(a) + nn.getX(b), y = nn.getY(a) + nn.getY(b), z = nn.getZ(a) + nn.getZ(b), l = Math.hypot(x, y, z) || 1; for (const e of [a, b]) nn.setXYZ(e, x / l, y / l, z / l); }
   k.geo(g, C.w); // grey back between the wings
@@ -59,13 +71,12 @@ function body(st) { // one smooth skin from bill to tail; standing, the neck goe
   { const b = new T.CylinderGeometry(.013, .030, .13, 10); b.rotateX(Math.PI / 2); b.scale(.8, 1.05, 1); k.geo(b, '#f2b52e', 0, 0, .056, .655); k.geo(new T.SphereGeometry(.0165, 8, 6), '#eda828', 0, 0, .049, .715); k.geo(new T.SphereGeometry(.0085, 6, 5), '#d2342a', 0, 0, .037, .706); const h = new T.ConeGeometry(.011, .035, 6); k.geo(h, '#e9a326', 0, 0, .040, .728, 0, 2.5); }
   for (const s of [-1, 1]) { k.ball(s * .077, .090, .515, .0155, '#e8c24a', 0, 10); k.ball(s * .0835, .0905, .518, .0098, '#14110e', 0, 8); k.geo(new T.TorusGeometry(.0165, .0035, 5, 12), '#c8452e', 0, s * .078, .090, .515, s * 1.35); if (st) continue; k.bar([s * .045, -.105, -.16], [s * .04, -.075, -.40], .0095, '#eebc3c'); k.geo(new T.ConeGeometry(.035, .085, 5), '#eebc3c', 0, s * .04, -.072, -.43, 0, Math.PI / 2); }
   k.pop();
-  for (let i = 0; i < 9; i++) { const t = (i - 4) / 4, b = new T.PlaneGeometry(.058, .27, 1, 3), a = b.attributes.position; for (let j = 0; j < a.count; j++) { const e = (a.getY(j) + .135) / .27; a.setZ(j, .012 * Math.cos(a.getX(j) * 40) - e * .01); if (e > .9) a.setX(j, a.getX(j) * .8); } b.rotateX(-Math.PI / 2); b.computeVertexNormals(); k.geo(b, i % 2 ? '#f3f1ea' : C.w, 0, t * .085, .026 - Math.abs(t) * .006 + (i % 2) * .003, -.52 + Math.abs(t) * .025, -t * .40); }
   return k;
 }
 export function gull(shadow = true, st = 0) {
   const skin = f => { const b = body(f).mesh(gullMat({ value: new T.Vector4() })).geometry, n = b.attributes.position.count; b.setAttribute('aW', new T.BufferAttribute(new Float32Array(n * 4), 4)); b.setAttribute('aP', new T.BufferAttribute(new Float32Array(n * 3), 3)); b.setDrawRange(0, Infinity); return b; };
-  geo ||= { b: skin(0), w: wings() }; if (st) geoS ||= skin(1);
-  const g = new T.Group(), uF = { value: new T.Vector4() }, m = gullMat(uF), b = new T.Mesh(st ? geoS : geo.b, m), w = new T.Mesh(geo.w, m); g.add(b, w);
-  if (shadow) { w.customDepthMaterial = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }), { key: 'gulld', u: { uF }, vp: VP, v: FLAP }); b.castShadow = w.castShadow = true; }
-  g.flap = (ph, a) => { uF.value.set(ph, a, U.uT.value, a); b.position.y = w.position.y = -Math.sin(ph) * .035 * a; b.rotation.x = Math.sin(ph - .6) * .03 * a; }; g.flap(0, 0); return g;
+  geo ||= { b: skin(0), w: wings(), t: tail() }; if (st) geoS ||= skin(1);
+  const g = new T.Group(), uF = { value: new T.Vector4() }, m = gullMat(uF), b = new T.Mesh(st ? geoS : geo.b, m), w = new T.Mesh(geo.w, m), t = new T.Mesh(geo.t, m); g.add(b, w, t);
+  if (shadow) { w.customDepthMaterial = t.customDepthMaterial = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }), { key: 'gulld', u: { uF }, vp: VP, v: FLAP }); b.castShadow = w.castShadow = t.castShadow = true; }
+  g.flap = (ph, a) => { uF.value.set(ph, a, U.uT.value, a); b.position.y = w.position.y = t.position.y = -Math.sin(ph) * .035 * a; b.rotation.x = t.rotation.x = Math.sin(ph - .6) * .03 * a; }; g.flap(0, 0); return g;
 }
