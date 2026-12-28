@@ -195,6 +195,7 @@ function render() {
 // the light version: far trees as pictures, nothing drawn behind buildings, shadows every other frame
 let every = 2, shots = 0; function lighten() {
   flatTrees(ren, scene, forest); forest.lod = (c, near) => { for (const t of forest.t) { const d = Math.hypot(t.x - c.x, t.z - c.z, c.y * .8), n = d < near; t.o[0].visible = n; t.o[1].visible = !n && d < FAR; } }; people.nearD = 15;
+  for (const f of anim) f(G.t, 0, cam.position); // the boats are put in their places by their animation: without this Hide would take them to be at the origin and drop them at random
   hide = new Hide(ren, scene, cam, day.sun, [man, bird, people.sh, traffic.v.pool, ...traffic.v.meshes, ...people.kinds.flatMap(k => [k.near, k.lo])], traffic.v.meshes); day.sun.shadow.autoUpdate = false;
   pace = new Pace(qual, resize, l => { if (l === 1) every = 4; else day.sun.castShadow = false; }, () => { if (LITE < 2) { chooseLite(2); toast('Va justo en este equipo. La próxima vez se abrirá con gráficos mínimos.', 7000); } });
   if (noCard(ren)) { const m = document.createElement('p'); m.textContent = 'Tu navegador no está usando la tarjeta gráfica, así que irá lento. Activa la aceleración por hardware en sus ajustes y reinícialo.'; m.style.cssText = 'margin:0 0 16px;font-weight:600'; $('go').before(m); }
