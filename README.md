@@ -38,7 +38,7 @@ Un paseo por el centro de Málaga en el navegador, a pie o volando como una gavi
 | Mirar alrededor | Ratón |
 | Levantar el vuelo o posarse | `F` |
 | Volar más rápido o más lento | `W` / `S` |
-| Mapa | `M` |
+| Mapa, con buscador de calles | `M` |
 | Pista de la biznaga más cercana | `B` |
 | Cambiar la hora | `T` |
 | Cambiar de personaje | `C` |
