@@ -71,7 +71,7 @@ function dining(k, kind) { // a laid table with four armchairs
 }
 function leaves(k, x, y, z, r, em, d) { const g = new T.IcosahedronGeometry(r, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), s = 1 + .13 * Math.sin(a * 41 + b * 23) * Math.cos(c * 37 + b * 17); p.setXYZ(i, a * s, b * s, c * s); } g.computeVertexNormals(); k.geo(g, '#ffffff', em, x, y, z); }
 const SMALL = { geranium: .6, pot: .55, bush: .7, lantern: .6, sill: .75, portal: .7, leaf: .8, pipe: .6, terrace: .8, table: .7, sofa: .7, menu: .4, rack: .4, blade: .6, reja: .5, ac: .6, shade: .75, flatBal: .8, railBal: .55, vine: .8 };
-const NARROW = 6.5; // no pots where the street leaves less than this, in metres
+const NARROW = 6.5; // no pots where the street leaves less than this, in metres, nor on a pavement under two metres wide
 const CELL = 40, STR = 12; // x y z, sin cos of the outward side, scale x y z, dye r g b, extra
 const _c = new T.Color(), BLIND = ['#3f6b4a', '#b98a4a', '#c9702e', '#d9d2bf', '#5f7f5a', '#cbb27a'], WOODS = ['#14231c', '#16181a', '#471512', '#1b2d49', '#3c2516', '#e4ddcc', '#20382f'], CLOTH = ['#7d1a16', '#1d4a39', '#d9cfb6', '#223b63', '#b5662a'];
 export class Dressing {
@@ -153,7 +153,7 @@ export class Dressing {
     return Math.min(.5 + run(nx, nz), .5 + run((nx - nz) * c, (nz + nx) * c), .5 + run((nx + nz) * c, (nz - nx) * c), run(nz, -nx) + run(-nz, nx));
   }
   pots() {
-    const S = this.S, ok = (this.plants || []).filter(([x, z, nx, nz]) => S.top(x, z) <= S.h(x, z) + .3 && !byWall(x, z, .4) && this.room(x, z, nx, nz) >= NARROW); this.plants = null;
+    const S = this.S, ok = (this.plants || []).filter(([x, z, nx, nz]) => S.top(x, z) <= S.h(x, z) + .3 && !byWall(x, z, .4) && S.walk.sd(x + nx * 1.5, z + nz * 1.5) <= -.05 && this.room(x, z, nx, nz) >= NARROW); this.plants = null;
     for (const [x, z, nx, nz, k, col] of ok) { const h = S.h(x, z); k % 2 ? this.put('pot', x, h, z, nx, nz, 1, 1, 1, ['#d8a316', '#c22535', '#ece4dc'][k % 3]) : this.put('bush', x, h, z, nx, nz, 1, 1, 1, col); S.circle(x, z, .27, -50, h + .9); }
   }
   finish(scene, ren, rooms, touch) {
