@@ -3,7 +3,7 @@ import { T } from './core.js';
 import { G, crown } from './trees.js';
 const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647, BK = [.84, .90, 1.0];
 // a limb: a tube that follows a curve; `lobe` swells it into the fused roots of an old fig
-function limb(g, pts, rad, sides, lobe) {
+export function limb(g, pts, rad, sides, lobe) {
   const R = (i, a) => rad[i] * (lobe ? 1 + lobe[i] * (.55 * Math.pow(Math.abs(Math.cos(a * 2.5 + i * .16)), 2) - .22 + .12 * Math.sin(a * 7 + i)) : 1), P = (i, a) => { const r = R(i, a), A = pts[Math.max(0, i - 1)], B = pts[Math.min(pts.length - 1, i + 1)], d = new T.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(), u = new T.Vector3(1, 0, 0).addScaledVector(d, -d.x).normalize(), v = new T.Vector3().crossVectors(d, u); return [pts[i][0] + (u.x * Math.cos(a) + v.x * Math.sin(a)) * r, pts[i][1] + (u.y * Math.cos(a) + v.y * Math.sin(a)) * r, pts[i][2] + (u.z * Math.cos(a) + v.z * Math.sin(a)) * r]; };
   for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < sides; s++) {
     const a = s / sides * 6.2832, b = (s + 1) / sides * 6.2832, q = [P(i, a), P(i + 1, a), P(i + 1, b), P(i, b)], N = q.map((k, j) => { const c = pts[j === 0 || j === 3 ? i : i + 1]; return new T.Vector3(k[0] - c[0], (k[1] - c[1]) * .5, k[2] - c[2]).normalize().toArray(); });
