@@ -2,6 +2,7 @@
 import { T, U, lam } from './core.js';
 import { Kit, kitMat } from './kit.js';
 import { fountains } from './fountains.js';
+import { ave } from './ave.js';
 const TAU = Math.PI * 2, LIME = '#cfc0a2', PALE = '#e4dccb', MARBLE = '#ece7dc', IRON = '#23282a';
 
 // metal and marble: hollows darken or go green, the rest reflects the sky
@@ -99,6 +100,7 @@ export function statues(scene, D, S, anim, water) {
     const x = -384, z = 122.9, s = site(x, z, 0, 700), k = new Kit(); lathe(k, [[7.9, 0], [7.9, .55], [7.5, .55], [7.5, .15], [0, .15]], '#d9cdb7', 56); pool(k, 7.48, .3, 56); lathe(k, [[2.7, .2], [3.1, .5], [3.9, .95], [4.35, 1.55], [4.35, 1.75], [4.05, 1.75], [3.9, 1.5], [0, 1.5]], '#d8bfa8', 56); pool(k, 4.0, 1.66, 56); lathe(k, [[2.7, 1.5], [2.75, 1.95], [3.0, 2.0], [3.0, 2.12], [2.55, 2.12], [2.5, 1.9], [0, 1.9]], '#d9c58d', 56); pool(k, 2.5, 2.04, 48);
     for (let i = 0; i < 64; i++) { const a = i / 64 * TAU; k.bar([Math.cos(a) * 8.05, 0, Math.sin(a) * 8.05], [Math.cos(a) * 8.15, 1.05, Math.sin(a) * 8.15], i % 8 ? .018 : .045, '#5f7d72', 0, 5); } for (const y of [.75, 1.05]) k.geo(new T.TorusGeometry(8.12, .035, 6, 72), '#5f7d72', 0, 0, y, 0, 0, Math.PI / 2); s.kit(k); s.spray(800, (i, a) => i % 4 ? [[Math.cos(a) * .5 * fr(i * 3), 2.1, Math.sin(a) * .5 * fr(i * 3)], [Math.cos(a) * 1.3, 0, Math.sin(a) * 1.3, ph(i)], [9 + fr(i * 5) * 3, 9 + fr(i * 5) * 3, .7]] : [[Math.cos(a) * 4.34, 1.7, Math.sin(a) * 4.34], [Math.cos(a) * .35, 0, Math.sin(a) * .35, ph(i)], [0, 1.45, 1.4]]); s.hit(8.15, 1.1); s.hit(4.35, 1.8);
   }
+  ave({ site, plaque, mat: skin('av', '#5f4633', '#2a221c', .5), stone: kitMat(.42, {}, 0) });
   fountains({ data: water, S, scene, site, plaque, anim, BASINS, lathe, bowl, pool, rock, mould, frustum });
   scene.userData.rider = F.rider[0];
   let n = 0, lx = 1e9, lz = 0; anim.push((t, dt, c) => { if (n++ % 6 && Math.abs(c.x - lx) + Math.abs(c.z - lz) < 6) return; lx = c.x; lz = c.z; for (const s of sites) { const d = Math.hypot(s.x - c.x, s.z - c.z, c.y - s.g.position.y), a = d < 75; s.g.visible = d < s.far; for (const o of s.near) o.visible = a || (o.isPoints && d < 190); for (const o of s.lo) o.visible = !a; } });
