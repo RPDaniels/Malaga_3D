@@ -1,7 +1,7 @@
 // The road tunnel under the Alcazaba, between Plaza de la Merced and Paseo de Reding: cuttings, mouths, lined vault, lamps and fans
 import { T, U, lam } from './core.js';
 import { Kit, kitMat } from './kit.js';
-import { TUN, tunnel } from './pit.js';
+import { LINK, TUN, tunnel } from './pit.js';
 import { groundMaterial } from './ground.js';
 import { NOTREE } from './muelle.js';
 const fr = v => v - Math.floor(v), rnd = (a, b = 0) => fr(Math.abs(Math.sin(a * 12.9898 + b * 78.233)) * 43758.5453);
@@ -17,15 +17,18 @@ export function tunnelWorks(scene, S) {
   const deck = (K, a, b) => {
     const L = steps(a, b, 3), f = (s, t) => s < A || s > B ? H(s, t) - (Math.abs(t) > R ? C : 0) * 0 : floor(s) + (Math.abs(t) > R ? C : 0);
     join(K, sheet(L.map(s => [-R, -R / 2, 0, R / 2, R].map(t => pt(s, t, f(s, t) + .012))), K === IN ? '#6c6c6e' : '#7a7a7c', 0));
-    for (const q of [-1, 1]) { join(K, sheet(L.map(s => [[R - .03, 0], [R - .03, 1], [R + .22, 1]].map(([t, u]) => pt(s, q * t, u ? f(s, q * (R + .05)) + .012 : f(s, q * (R - .02)) - .15))), '#c4beb2', 0)); join(K, sheet(L.map(s => [R + .22, W + .05].map(t => pt(s, q * t, f(s, q * Math.min(t, W - .02)) + .01))), '#a8a196', 0)); }
+    for (const q of [-1, 1]) for (const L of q > 0 && b > LINK[1] ? [steps(a, LINK[0], 1.2), steps(LINK[1], b, 3)] : [steps(a, b, 3)]) { join(K, sheet(L.map(s => [[R - .03, 0], [R - .03, 1], [R + .22, 1]].map(([t, u]) => pt(s, q * t, u ? f(s, q * (R + .05)) + .012 : f(s, q * (R - .02)) - .15))), '#c4beb2', 0)); join(K, sheet(L.map(s => [R + .22, W + .05].map(t => pt(s, q * t, f(s, q * Math.min(t, W - .02)) + .01))), '#a8a196', 0));
+      if (K === OUT) join(K, sheet(L.map(s => { const y = f(s, q * (W - .02)) + .01, g = Math.min(y, S.raw(...at(s, q * (W + .9)).slice(0, 2)) - .04); return [[W + .04, y], [W + .06, g], [W + 1.1, g]].map(([t, v]) => pt(s, q * t, v)); }), '#a8a196', 0)); } // its outer face goes down to the ground beside it, or the sea shows through the seam
     const line = (s, e, t, w, c = '#e9e6dc') => join(K, sheet(steps(s, e, 3).map(u => [t - w / 2, t + w / 2].map(v => pt(u, v, f(u, v) + .035))), c, -1));
-    for (const t of [-R + .28, R - .28]) line(a, b, t, .13); for (const t of [-.14, .14]) line(a, b, t, .11); for (const t of [-R / 2, R / 2]) for (let s = a + 1; s + 3 < b; s += 7) line(s, s + 3, t, .11);
+    line(a, b, -R + .28, .13); if (b > LINK[1]) { line(a, LINK[0], R - .28, .13); line(LINK[1], b, R - .28, .13); } else line(a, b, R - .28, .13); for (const t of [-.14, .14]) line(a, b, t, .11); for (const t of [-R / 2, R / 2]) for (let s = a + 1; s + 3 < b; s += 7) line(s, s + 3, t, .11);
     for (let s = a + 26; s < b - 10; s += 52) for (const [t, d] of [[-R * .74, -1], [-R * .27, -1], [R * .27, 1], [R * .74, 1]]) { line(s - 1.3, s + 1.3, t, .16); const e = s + d * 1.2; join(K, sheet([[pt(e, t - .42, f(e, t) + .036), pt(e, t + .42, f(e, t) + .036)], [pt(e + d * 1.1, t - .01, f(e, t) + .036), pt(e + d * 1.1, t + .01, f(e, t) + .036)]], '#e9e6dc', -1)); }
   };
   deck(OUT, s0, A); deck(IN, A, B); deck(OUT, B, s1);
+  // the asphalt of the slip road runs into the roadway
+  join(OUT, sheet(steps(LINK[0], LINK[1], 1).map(s => [R - .5, W + .1, W + .9].map(t => pt(s, t, floor(s) + .014))), '#7a7a7c', 0));
   // iron railing along the kerb
   const rail = (K, a, b, q) => { const L = steps(a, b, 2.4), y = s => (s < A || s > B ? H(s, q * (R + .3)) : floor(s) + C); L.forEach((s, i) => { const p = pt(s, q * (R + .3), y(s)); K.cyl(p[0], p[1], p[2], .032, .032, 1.02, '#2f4a3f', 6, -1); if (i) for (const h of [.36, .68, 1]) { const o = pt(L[i - 1], q * (R + .3), y(L[i - 1]) + h); K.bar(o, [p[0], p[1] + h, p[2]], h > .9 ? .03 : .018, '#2f4a3f', -1, 5); } }); };
-  for (const q of [-1, 1]) { rail(IN, A + 1.5, B - 1.5, q); rail(OUT, 22, A - .5, q); rail(OUT, B + .5, 386, q); }
+  for (const q of [-1, 1]) { rail(IN, A + 1.5, B - 1.5, q); rail(OUT, 22, A - .5, q); rail(OUT, q > 0 ? LINK[1] + 1 : B + .5, 386, q); }
   // lining: a tiled dado, a pale band and the ribbed vault
   { const T0 = [], n = 18; const prof = [[-W, 0], [-W, 1.5], [-W + .06, 1.52], [-W + .06, 1.72], [-W, 1.74], [-W, 3.1]]; for (let i = 1; i < n; i++) { const t = -W + 2 * W * i / n; prof.push([t, vault(t)]); } prof.push([W, 3.1], [W, 1.74], [W - .06, 1.72], [W - .06, 1.52], [W, 1.5], [W, 0]); for (const s of steps(A - .4, B + .4, 3.1)) T0.push(prof.map(([t, y]) => pt(s, t, floor(s) + y))); const m = prof.length - 1;
     join(IN, sheet(T0, (i, j) => j === 0 || j === m - 1 ? (i % 2 ? '#7d6a55' : '#85715b') : j < 4 || j > m - 5 ? '#e2d3b4' : i % 2 ? '#c69a66' : '#bd915f', 0));
