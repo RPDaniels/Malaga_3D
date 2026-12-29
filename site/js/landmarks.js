@@ -7,13 +7,14 @@ import { T, U, lam, patch } from './core.js';
 import { Kit, kitMat } from './kit.js';
 import { grill } from './espeto.js';
 import { ST, tower } from './city.js';
+import { palace } from './palacio.js';
 const STONE = '#cdb796', STONE2 = '#dccbad', DARK = '#2a2520', WHITE = '#e9e4d8', TILE = '#a4583a';
 
 export async function landmarks(scene, S, Q, anim, D, calm = async () => 0) {
   const stone = kitMat(.62), plain = kitMat(.12); const K = new Kit(), P = new Kit();
   cathedral(K, S); await calm(); bullring(P, K, S); await calm(); lighthouse(P, S, scene, anim); await calm(); pompidou(scene, S, P); await calm(); pergola(P, S); await calm(); theatre(scene, S); await calm(); squares(P, K, S, scene, anim); await calm(); await calm(); beach(P, S, anim); await calm(); port(P, S); await calm(); muelle(scene, S, P, Q.dress, D); await calm(); marina(scene, S, P, K);
   // Alcazaba and Gibralfaro main towers
-  tower(S, Q, 81, -284, 12, .45, 15, 705); tower(S, Q, 58, -262, 8, .45, 11, 703); tower(S, Q, 20, -222, 7, .6, 10, 704); tower(S, Q, 330, -505, 9, .2, 13, 706); tower(S, Q, 425, -520, 8, .2, 12, 707);
+  tower(S, Q, 81, -284, 12, .45, 15, 705); tower(S, Q, 58, -262, 8, .45, 11, 703); palace(scene, S, Q); tower(S, Q, 330, -505, 9, .2, 13, 706); tower(S, Q, 425, -520, 8, .2, 12, 707);
   scene.add(K.mesh(stone), P.mesh(plain)); await calm(); larios(scene, S); await calm(); await heroes(scene, S, Q, D, calm);
 }
 

@@ -6,6 +6,7 @@ import { POR, portrait, uPor } from './portraits.js';
 import { courtShops } from './gerencia.js';
 import { passageShops } from './pompidou.js';
 import { muralWalls } from './soho.js';
+import { palaceBlock, byDrive } from './palacio.js';
 import { T, U, lam, BOX, Buf, once } from './core.js';
 import { Dressing, theme, quarter } from './dressing.js';
 import { quayShops, PILLARS } from './muelle.js';
@@ -179,6 +180,11 @@ const obb = pts => { // smallest rectangle round a footprint
 };
 const area = r => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
 
+// the parapet of a flat roof has a thickness: its top and its inner face
+function curb(Q, g, dir, w, top, par, seed) {
+  const n = g.length, I = []; for (let i = 0; i < n; i++) { const p = g[(i + n - 1) % n], q = g[i], r = g[(i + 1) % n], a = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, b = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1, u = [-(q[1] - p[1]) / a * dir, (q[0] - p[0]) / a * dir], v = [-(r[1] - q[1]) / b * dir, (r[0] - q[0]) / b * dir], k = w / Math.max(.35, 1 + u[0] * v[0] + u[1] * v[1]); I.push([q[0] + (u[0] + v[0]) * k, q[1] + (u[1] + v[1]) * k]); }
+  const y = top + par, O2 = [[0, 0], [1, 0], [1, 1]]; for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = g[i], b = g[j], c = I[j], d = I[i], P = q => [q[0], y, q[1]]; Q.tri(P(a), P(b), P(c), ST.plain, seed, O2); Q.tri(P(a), P(c), P(d), ST.plain, seed, O2); const [s, e] = dir > 0 ? [d, c] : [c, d]; Q.wall(e[0], e[1], s[0], s[1], top, top, y, y, top, ST.plain, seed, 0, par); }
+}
 export async function buildCity(D, S, Q, tick, places) {
   const W = Q.dress = new Dressing(), todo = []; const I = D.bi, R = D.br, P = D.bp; let r = 0, p = 0; const n = I.length / 8; const equi = [-472, 154], ART = muralWalls(D);
   for (let i = 0; i < n; i++) {
@@ -190,9 +196,11 @@ export async function buildCity(D, S, Q, tick, places) {
     if (A < 60 && inCut(o.reduce((q, p) => q + p[0], 0) / o.length, o.reduce((q, p) => q + p[1], 0) / o.length)) continue; // a hut the map puts on the tunnel pavement
     if (o[0][1] > 20) { if (A < 60 && S.inPoly(rings, 221.5, 25)) continue; /* the shed of the lower square, see gerencia.js */ if (A > 9000 && S.inPoly(rings, 220, 320)) { quayShops(W, S, o, y); continue; } if (A < 420 && S.inPoly(rings, -380, 105) || A < 14 && PILLARS.some(q => Math.hypot(q[0] - o[0][0], q[1] - o[0][1]) < 4)) continue; } const brick = [[-440, 60], [-452, 62], [-425, 45], [-380, 30]].some(q => S.inPoly(rings, ...q)); if (brick) { st = 1; pitched = false; } // hand-made elsewhere, or red brick between cream pilasters
     if (A < 220 && o[0][0] > 30 && o[0][0] < 60 && (S.inPoly(rings, 44.5, -12) || S.inPoly(rings, 35.2, -3.4) || S.inPoly(rings, 58.6, -11.1))) continue; // the auditorium, see ocon.js, and two huts that are not there
-    if (claim(S, rings, y, H, fl, lo, b)) continue;
+    if (Math.hypot(b.x + 93.5, b.z + 168.3) < 2 && A < 60) continue; // a shed of the map in the middle of the drive
+    if (palaceBlock(o) || claim(S, rings, y, H, fl, lo, b)) continue;
     const par = pitched ? 0 : st === 5 || st === 6 ? .25 : st === 4 ? .9 : fl < 2 && A < 40 ? .1 : .95, top = y + H, bot = mf ? y + mf : lo - 1.2;
     const pid = st === 1 ? portrait.get(i) : undefined; if (pid !== undefined) seed = pid; const th = pid !== undefined ? POR : brick ? 2 : st === 1 ? theme(S, o) : st === 0 ? quarter(o[0][0], o[0][1]) : 0; for (const g of rings) for (let j = 0; j < g.length; j++) { const u = g[j], v = g[(j + 1) % g.length], art = ART.get(u + ';' + v), at = t => [u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t]; for (const [a, z, blank] of art ? [[0, art.a, 0], [art.a, art.b, 1], [art.b, 1, 0]] : [[0, 1, 0]]) { if (z - a < 1e-4) continue; const c = a ? at(a) : u, d = z < 1 ? at(z) : v; Q.wall(c[0], c[1], d[0], d[1], bot, bot, top + par, top + par, y, blank ? ST.plain : st, seed, fl, H, th); if (st < 3 && !blank) todo.push([c[0], c[1], d[0], d[1], y, H, Math.min(fl, 63), seed, th, st, mf]); } }
+    if (!pitched && par > .2) for (const g of rings) curb(Q, g, (area(g) > 0) === (g === o) ? 1 : -1, A < 25 ? .16 : st === 4 ? .45 : .26, top, par, seed);
     if (mf) Q.poly(rings, bot, ST.plain, seed);
     S.solid(rings, mf ? bot : -50, top, st);
     if (pitched) {
@@ -218,10 +226,11 @@ const crenel = x => x > 285; // the walls of the Alcazaba have lost their battle
 function walls(D, S, Q) {
   const W = D.walls; let last = null;
   for (let i = 0; i < W.length; i += 5) {
-    const ax = W[i] / 16, az = W[i + 1] / 16, bx = W[i + 2] / 16, bz = W[i + 3] / 16, k = W[i + 4], L = Math.hypot(bx - ax, bz - az); if (k === 3) continue;
+    const A0 = [W[i] / 16, W[i + 1] / 16], B0 = [W[i + 2] / 16, W[i + 3] / 16], k = W[i + 4], L0 = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]); if (k === 3) continue; let mark = k === 1;
+    for (const [ax, az, bx, bz] of clearOf(S, A0, B0, L0, k === 1 ? 1.1 : k === 2 ? .4 : .2, k === 1)) { const L = Math.hypot(bx - ax, bz - az);
     const T_ = k === 1 ? .8 : k === 2 ? .35 : .13, h = k === 1 ? 6.2 : k === 2 ? 1.1 : 1.35, st = k === 1 || !k && ax > -120 && ax < 700 && az < -130 && S.h(ax, az) > 11 ? ST.fort : k === 2 ? ST.hedge : ST.plain, dx = (bx - ax) / L, dz = (bz - az) / L, n = Math.max(1, Math.ceil(L / (k === 1 ? 6 : S.fine((ax + bx) / 2, (az + bz) / 2) ? 4 : 12))), sd = 700 + (i % 3);
     for (let j = 0; j < n; j++) {
-      if (k !== 1 && inOcon(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n, 3.2)) continue; if (inCut(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n) || inFar(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n)) continue; if (k !== 1 && S.rib.h(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n) !== undefined) continue; /* no hedge or garden wall stands on a path */ const x0 = ax + dx * L * j / n, z0 = az + dz * L * j / n, x1 = ax + dx * L * (j + 1) / n, z1 = az + dz * L * (j + 1) / n, g0 = S.h(x0, z0), g1 = S.h(x1, z1), e = k === 1 && j === 0 ? T_ * .6 : 0, e1 = k === 1 && j === n - 1 ? T_ * .6 : 0;
+      if (k !== 1 && inOcon(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n, 3.2)) continue; if (inCut(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n) || inFar(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n)) continue; const x0 = ax + dx * L * j / n, z0 = az + dz * L * j / n, x1 = ax + dx * L * (j + 1) / n, z1 = az + dz * L * (j + 1) / n, g0 = S.h(x0, z0), g1 = S.h(x1, z1), e = k === 1 && j === 0 ? T_ * .6 : 0, e1 = k === 1 && j === n - 1 ? T_ * .6 : 0;
       const p = [[x0 - dx * e + dz * T_, z0 - dz * e - dx * T_], [x1 + dx * e1 + dz * T_, z1 + dz * e1 - dx * T_], [x1 + dx * e1 - dz * T_, z1 + dz * e1 + dx * T_], [x0 - dx * e - dz * T_, z0 - dz * e + dx * T_]];
       let low = 2; for (const c of p) low = Math.max(low, Math.max(g0, g1) - S.h(c[0], c[1]) + .5); for (const t of [.25, .5, .75]) for (const s of [-1, 1]) low = Math.max(low, Math.min(g0, g1) - S.h(x0 + (x1 - x0) * t + dz * T_ * s, z0 + (z1 - z0) * t - dx * T_ * s) + 1);
       const q = (u, v, a, b) => Q.wall(p[u][0], p[u][1], p[v][0], p[v][1], a - low, b - low, a + h, b + h, (a + b) / 2, st, sd, 0, h);
@@ -230,10 +239,22 @@ function walls(D, S, Q) {
       S.seg(x0, z0, x1, z1, T_, Math.max(g0, g1) + h);
       if (k === 1 && crenel(ax)) for (let t = .8; t < L / n; t += 1.9) { const x = x0 + dx * t, z = z0 + dz * t, y = g0 + (g1 - g0) * t / (L / n) + h, r = Math.atan2(dz, dx); for (const s of [-1, 1]) Q.box(x + dz * T_ * .75 * s, z - dx * T_ * .75 * s, 1.05, .42, r, y - .05, y + .95, ST.fort, sd); }
     }
-    if (k === 1 && (!last || Math.hypot(ax - last[0], az - last[1]) > 27) && L > 3) { last = [ax, az]; tower(S, Q, ax, az, 5.4, Math.atan2(dz, dx), crenel(ax) ? 9.5 : 7.4 + 2.4 * Math.abs(Math.sin(ax * 3.7 + az))); }
+    if (!k && byDrive((ax + bx) / 2, (az + bz) / 2)) continue;
+    if (mark && (!last || Math.hypot(ax - last[0], az - last[1]) > 27) && L > 3) { mark = false; last = [ax, az]; tower(S, Q, ax, az, 5.4, Math.atan2(dz, dx), crenel(ax) ? 9.5 : 7.4 + 2.4 * Math.abs(Math.sin(ax * 3.7 + az))); }
+    }
   }
 }
+// the stretches of a wall that leave roads and paths free: it steps up to 1.6 m aside where that is enough, and opens where a way goes through
+function clearOf(S, a, b, L, T, wide) {
+  const whole = [[a[0], a[1], b[0], b[1]]]; if (L < .3) return whole; const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = Math.max(1, Math.ceil(L / .5)), ok = (t, o) => [-1, 0, 1].every(s => S.rib.h(a[0] + u[0] * t - u[1] * (o + s * T), a[1] + u[1] * t + u[0] * (o + s * T)) === undefined), row = o => Array.from({ length: n + 1 }, (_, i) => ok(L * i / n, o));
+  let best = row(0), off = 0, m = best.filter(v => v).length; if (m > n) return whole; if (wide) for (const o of [.4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6]) { const r = row(o), c = r.filter(v => v).length; if (c > m + 1) { best = r; m = c; off = o; } }
+  const out = []; for (let i = 0, s = -1; i <= n + 1; i++) { if (best[i] && s < 0) s = i; if (!best[i] && s >= 0) { if (i - 1 - s > (wide ? 2 : 1)) { const p = L * s / n, q = L * (i - 1) / n; out.push([a[0] + u[0] * p - u[1] * off, a[1] + u[1] * p + u[0] * off, a[0] + u[0] * q - u[1] * off, a[1] + u[1] * q + u[0] * off]); } s = -1; } } return out;
+}
 export function tower(S, Q, x, z, w, rot, h, seed = 702) {
+  { const c = Math.cos(rot), s = Math.sin(rot), n = Math.ceil(w / .7), ok = (X, Z) => { for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const a = (i / n - .5) * (w + .8), b = (j / n - .5) * (w + .8); if (S.rib.h(X + a * c - b * s, Z + a * s + b * c) !== undefined) return false; } return true; }; // no tower stands on a road or path
+    if (!ok(x, z)) { let g = null; for (let r = .5; r <= 7 && !g; r += .5) for (let i = 0; i < 16 && !g; i++) { const t = rot + i * Math.PI / 8, X = x + Math.cos(t) * r, Z = z + Math.sin(t) * r; if (ok(X, Z)) g = [X, Z]; } if (!g) return; [x, z] = g; } }
   const g = S.h(x, z), low = Math.min(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => S.h(x + (a * Math.cos(rot) - b * Math.sin(rot)) * w / 2, z + (a * Math.sin(rot) + b * Math.cos(rot)) * w / 2))), q = Q.box(x, z, w, w, rot, Math.min(g - 3, low - 1), g + h, ST.fort, seed, ST.flat, g); S.solid([q], -50, g + h, 4);
+  if (!crenel(x)) curb(Q, q, (q[1][0] - q[0][0]) * (q[2][1] - q[1][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[1][0]) > 0 ? 1 : -1, .5, g + h, .8, seed);
+  if (!crenel(x)) for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; Q.wall(a[0], a[1], b[0], b[1], g + h, g + h, g + h + .8, g + h + .8, g, ST.fort, seed, 0, h); }
   if (crenel(x)) for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 1.8); for (let j = 0; j < n; j++) { const t = (j + .5) / n; Q.box(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 1, .45, Math.atan2(b[1] - a[1], b[0] - a[0]), g + h - .1, g + h + 1, ST.fort, seed); } }
 }

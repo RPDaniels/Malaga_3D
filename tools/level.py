@@ -35,8 +35,16 @@ def tun(x,z):
         a=AX[i];L=CU[i+1]-CU[i];u=(AX[i+1]-a)/L;q=np.clip((x-a[0])*u[0]+(z-a[1])*u[1],0,L);r=np.hypot(x-a[0]-u[0]*q,z-a[1]-u[1]*q);k=r<d;d=np.where(k,r,d);S=np.where(k,CU[i]+q,S)
     return S,d
 FL=lambda s:15.4+(8.1-15.4)*s/404
-HALF={6:6.5,5:5,4:4,3:3,2:3,0:2,1:1.2};SIDE={6:2.4,5:2.4,4:2.4,3:2.2,2:.6,0:.8,1:.5}
-WIDE={6:7,5:5.6,4:4.6,3:3.6,2:3.1,0:2.3,1:1.5}
+HALF={3.5:2.6,6:6.5,5:5,4:4,3:3,2:3,0:2,1:1.2};SIDE={3.5:1.6,6:2.4,5:2.4,4:2.4,3:2.2,2:.6,0:.8,1:.5}
+WIDE={3.5:3.7,6:7,5:5.6,4:4.6,3:3.6,2:3.1,0:2.3,1:1.5}
+# Paseo Don Juan Temboury: leaves Calle Alcazabilla by the Aduana, turns round its corner and climbs along the south wall. The survey gives an even
+# climb of some 8 %, which the grid of 10 m broke into a dip and a leap; the lower part is set by hand, the rest is traced from the picture
+LOW_=np.array([[-104,-168],[-101,-165.5],[-95.5,-161.3],[-87.8,-155.1],[-77.8,-147.2],[-69.1,-140.1],[-63.1,-134.9],[-58.7,-131.4],[-54.5,-129.2],[-50.3,-128.7],[-46.3,-129.6],[-42.4,-133.3],[-40.1,-140.4],[-37.9,-146.8],[-34.1,-153.7]])
+RISE=np.array([[0,11.4],[8,11.5],[40,13.5],[90,17.0],[145,22.3],[205,26.3],[262,29.6],[300,31.8]])
+def drive(up):
+    from scipy.interpolate import PchipInterpolator
+    q=np.r_[LOW_,up[np.hypot(*(up-LOW_[-1]).T).argmin()+4:]];l=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];s=np.linspace(0,l[-1],int(l[-1])+1);x,z=[nd.gaussian_filter1d(np.interp(s,l,q[:,i]),2.2,mode='nearest') for i in(0,1)]
+    return x,z,s,nd.gaussian_filter1d(PchipInterpolator(*RISE.T,extrapolate=True)(s),6,mode='nearest')
 if __name__=='__main__':
     m,A=load('site/data/city.json');LIM=.2;assert 'relief' in m and 'fi' not in A,'run on the city.json that relief.py leaves'
     H=A['H'].reshape(NZ,NX)/64;d=np.load(HERE+'/mdt05.npz');G=nd.gaussian_filter(d['a'].astype(float),.7);tr=Transformer.from_crs(4326,25830,always_xy=True)
@@ -45,6 +53,7 @@ if __name__=='__main__':
     cx,cz=np.meshgrid(X0+np.arange(NX)*C,Z0+np.arange(NZ)*C);Ng=N(cx,cz);same=nd.gaussian_filter((np.abs(H-Ng)<.35).astype(float),1);same=np.where(np.abs(H-Ng)<.35,same,0);W_=sm((same-.45)/.4)
     fx,fz=np.meshgrid(X0+np.arange(FX)*ST,Z0+np.arange(FZ)*ST);uu,vv=(fx-X0)/C,(fz-Z0)/C;coarse=tri(H,uu,vv);w=tri(W_,uu,vv);Lv=np.maximum(w,np.maximum(sm((fx-700)/60),sm((fx-330)/40)*sm((fz-60)/40)));Lv=np.maximum(Lv,sm((-fz-600)/50)*sm((fx+1000)/60));F=coarse+w*(N(fx,fz)-tri(Ng,uu,vv))
     # what must stay as it is: the theatre, the tunnel and the flat city
+    DT=cKDTree(LOW_[0]+(np.concatenate([a+(b-a)*np.linspace(0,1,12)[:,None] for a,b in zip(LOW_[:-1],LOW_[1:])])-LOW_[0]));dq=DT.query(np.c_[fx.ravel(),fz.ravel()],distance_upper_bound=20)[0].reshape(fx.shape);Lv=np.maximum(Lv,sm((17-np.minimum(dq,99))/8))
     TS,TD=tun(fx,fz);still=(np.hypot(fx+78,fz+243)<42)|((TD<19)&(TS<150)&(TS>0))|(Lv<.02)
     F=np.where(still,coarse,F);smp=lambda A_,x,z:nd.map_coordinates(A_,[(np.asarray(z)-Z0)/ST,(np.asarray(x)-X0)/ST],order=1,mode='nearest')
     si=A['si'].reshape(-1,4);sp=A['sp'].reshape(-1,2)/16;E=np.full(F.shape,99.);Y=np.zeros(F.shape);RK=np.full(F.shape,-1);ln=[];p=0
@@ -85,8 +94,10 @@ if __name__=='__main__':
         if len(q)<18:continue
         q=np.c_[nd.gaussian_filter1d(q[:,0],3,mode='nearest'),nd.gaussian_filter1d(q[:,1],3,mode='nearest')];ss=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];s=np.linspace(0,ss[-1],int(ss[-1])+1);ts,td=tun(q[:,0],q[:,1]);wid=np.median(dep[b][k][path])
         if ((td<10)&(ts>0)&(ts<411)).any():continue
+        if np.hypot(*(q-LOW_[-1]).T).min()<4:DR=drive(q if np.hypot(*(q[0]-LOW_[-1]))<np.hypot(*(q[-1]-LOW_[-1])) else q[::-1]);ln.append((3.5,*DR[:3]));continue
+        if np.median(cKDTree(LOW_).query(q)[0])<6:continue
         ln.append((4 if wid>3.2 else 3,np.interp(s,ss,q[:,0]),np.interp(s,ss,q[:,1]),s));print('  traced',q[0].round(),q[-1].round(),round(ss[-1]),'m, half width',round(wid,1))
-    ln.sort(key=lambda l:({6:0,5:1,4:2,3:3,2:5,0:4,1:6}[l[0]],-l[3][-1]))
+    ln.sort(key=lambda l:({6:0,5:1,4:2,3.5:-1,3:3,2:5,0:4,1:6}[l[0]],-l[3][-1]))
     # first all the streets together: each one smooth along its length, equal where they meet or run into each other
     import scipy.sparse as sps;from scipy.sparse.linalg import splu
     ids_={};own=[];gx=[];gz=[];gr=[];gl=[];I=[];J=[];W=[];row=0
@@ -102,8 +113,8 @@ if __name__=='__main__':
         if n>2:
             e=np.full(n-2,row)+np.arange(n-2);row+=n-2;c=46. if r>2 else 20.
             for o,q in((0,1),(1,-2),(2,1)):I.append(e);J.append(me[o:n-2+o]);W.append(np.full(n-2,q*c))
-    gx,gz,gr,gl=map(np.array,(gx,gz,gr,gl));f0=smp(F,gx,gz);hv=np.vectorize(HALF.get)(gr);pr=cKDTree(np.c_[gx,gz]).query_pairs(8,output_type='ndarray');u,v=pr.T;dd=np.hypot(gx[u]-gx[v],gz[u]-gz[v]);wv=np.vectorize(WIDE.get)(gr);df=np.abs(f0[u]-f0[v]);k=(gl[u]!=gl[v])&((dd<np.maximum(.8*(hv[u]+hv[v]),1.6))&(df<2.5)|(dd<wv[u]+wv[v]+.4)&(df<1.1));u,v=u[k],v[k];n=len(u);e=row+np.arange(n);row+=n
-    I+=[e,e];J+=[u,v];cw=np.where(dd[k]<1.4,14.,np.where(df[k]<1.1,7.,2.));W+=[cw,-cw];B_=sps.csr_matrix((np.concatenate(W),(np.concatenate(I),np.concatenate(J))),(row,len(gx)));g0=splu((B_.T@B_+sps.identity(len(gx))).tocsc()).solve(f0);print('samples',len(gx),'couples',n)
+    gx,gz,gr,gl=map(np.array,(gx,gz,gr,gl));f0=smp(F,gx,gz);aw=np.ones(len(gx));me=own[[l[0] for l in ln].index(3.5)];f0[me]=DR[3];aw[me]=1e5;hv=np.vectorize(HALF.get)(gr);pr=cKDTree(np.c_[gx,gz]).query_pairs(8,output_type='ndarray');u,v=pr.T;dd=np.hypot(gx[u]-gx[v],gz[u]-gz[v]);wv=np.vectorize(WIDE.get)(gr);df=np.abs(f0[u]-f0[v]);k=(gl[u]!=gl[v])&((dd<np.maximum(.8*(hv[u]+hv[v]),1.6))&(df<2.5)|(dd<wv[u]+wv[v]+.4)&(df<1.1));u,v=u[k],v[k];n=len(u);e=row+np.arange(n);row+=n
+    I+=[e,e];J+=[u,v];cw=np.where(dd[k]<1.4,14.,np.where(df[k]<1.1,7.,2.));W+=[cw,-cw];B_=sps.csr_matrix((np.concatenate(W),(np.concatenate(I),np.concatenate(J))),(row,len(gx)));g0=splu((B_.T@B_+sps.diags(aw)).tocsc()).solve(aw*f0);print('samples',len(gx),'couples',n)
     prof=[]
     for (r,x,z,s),me in zip(ln,own):
         f=g0[me];e=smp(E,x,z);set_=e<.4;n=len(s);wt=np.where(set_,60.,1.);f=np.where(set_,smp(Y,x,z),f);lam=(9 if r in(0,1,2) else 18)**4/6 if n>4 else 0 # second differences: about a dozen metres of smoothing
@@ -113,6 +124,7 @@ if __name__=='__main__':
             for i in range(3):
                 for j in range(i,3):ab[2-(j-i),j:n-2+j]+=lam/16*D[i]*D[j]
             ab[2]+=wt;f=solveh_banded(ab,wt*f)
+        if r==3.5:f=DR[3].copy()
         if r==1: # a flight of steps climbs three in four at most
             q=np.abs(s[:,None]-s)*.75;f=((f[None]+q).min(1)+(f[None]-q).max(1))/2
         prof.append((r,x,z,s,f));half=HALF[r]+SIDE[r]+.8;R=half+2.5;i0,i1=int((x.min()-R-X0)//ST),int((x.max()+R-X0)//ST)+2;j0,j1=int((z.min()-R-Z0)//ST),int((z.max()+R-Z0)//ST)+2;i0,j0=max(i0,0),max(j0,0);i1,j1=min(i1,FX),min(j1,FZ);sl=(slice(j0,j1),slice(i0,i1))
@@ -185,6 +197,7 @@ if __name__=='__main__':
         u=np.gradient(x);v=np.gradient(z);l=np.maximum(np.hypot(u,v),1e-6);u,v=u/l,v/l;wd=WIDE[r];dev=np.zeros(n)
         for k in(-1,-.6,-.3,0,.3,.6,1):dev=np.maximum(dev,np.abs(gn(x-v*wd*k,z+u*wd*k)-f))
         ts,td=tun(x,z);free=(np.hypot(x+78,z+243)>46)&~((td<21)&(ts>0)&(ts<411))&(smp(Lv,x,z)>.6);bad=nd.binary_dilation((dev>.07)&free,iterations=4)&free;bad=nd.binary_closing(np.r_[np.zeros(8,bool),bad,np.zeros(8,bool)],iterations=6)[8:-8]&free
+        if r==3.5:bad[:]=True
         lab,c=nd.label(bad)
         for i in range(1,c+1):
             k=np.flatnonzero(lab==i)
