@@ -142,8 +142,12 @@ export function facadeMaterial() {
       col*=1.-.22*smoothstep(.55,.9,n1)*smoothstep(H,H-6.,up)*.7;col*=.95+.1*n2*clamp(1.-a*3.,0.,1.);
       if(st==3.){float br=max(bx(fract(uv.y/.5),0.,.05,a),0.);col*=1.-br*.15*clamp(1.-a*5.,0.,1.);em+=col*warm*uNight*(.42*exp(-max(up,0.)/9.)+.1);}
     }else if(st==4.){
-      float r=floor(up/.34);vec2 b=vec2(uv.x/.72+fract(r*.5),up/.34);vec2 bf=fract(b);float mo=max(1.-smoothstep(.03,.03+a*1.6,min(bf.x,1.-bf.x)*.72),1.-smoothstep(.025,.025+a*1.6,min(bf.y,1.-bf.y)*.34))*clamp(1.-a*5.,0.,1.);
-      col=mix(vec3(.62,.44,.285),vec3(.52,.40,.285),h21(floor(b)+sd)*clamp(1.-a*3.,0.,1.)*.8+n1*.35);col*=.78+.42*n1;col=mix(col,vec3(.60,.52,.41),mo*.5);col*=.9+.2*n2;
+      // rubble bound with courses and corners of thin brick, as in the walls of the Alcazaba
+      vec2 g=vec2(uv.x/.46,up/.33);g+=.35*(vec2(n1,n2)-.5);vec3 sto=vec3(.385,.285,.20);float near=clamp(1.-a*7.,0.,1.);
+      if(near>0.){vec2 ig=floor(g),fg=g-ig;float d1=9.,d2=9.;vec2 id=ig;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 o=vec2(float(i),float(j)),c=ig+o;vec2 e=o+.5+.8*(vec2(h21(c+sd),h21(c+sd+19.7))-.5)-fg;float d=dot(e,e);if(d<d1){d2=d1;d1=d;id=c;}else if(d<d2)d2=d;}
+        float q=h21(id+3.1),jo=1.-smoothstep(.02,.16,sqrt(d2)-sqrt(d1));vec3 s1=q<.3?vec3(.42,.30,.20):q<.55?vec3(.30,.225,.17):q<.8?vec3(.46,.36,.255):vec3(.36,.225,.16);s1*=.8+.4*h21(id+9.);sto=mix(sto,mix(s1,vec3(.45,.36,.26),jo*.75),near);}
+      float rb=floor(up/.075),bj=max(1.-smoothstep(.012,.012+a,min(fract(up/.075),1.-fract(up/.075))*.075),1.-smoothstep(.01,.01+a,min(fract(uv.x/.3+rb*.5),1.-fract(uv.x/.3+rb*.5))*.3))*clamp(1.-a*22.,0.,1.);vec3 bk=mix(vec3(.43,.255,.17),vec3(.35,.20,.135),h21(vec2(floor(uv.x/.3+rb*.5),rb))*near+.5*(1.-near));bk=mix(bk,vec3(.47,.38,.28),bj*.6);
+      float edg=min(uv.x,L-uv.x),qu=L>4.6&&abs(L-6.)>.7?step(edg,.42+.24*step(.5,fract(up/.9))):0.,band=step(fract(up/1.7),.13);col=mix(sto,bk,max(qu,band));col*=.80+.36*n1;col=mix(col,vec3(.47,.375,.27),smoothstep(.55,.8,n2)*.45);col*=.92+.2*n2;
       if(fl>0.&&L>5.&&H>4.){float cell=L/floor(L/4.);float cu=abs(uv.x-(floor(uv.x/cell)+.5)*cell);float ar=1.9+sqrt(max(.16-cu*cu,0.));float o=(1.-smoothstep(.4-a,.4+a,cu))*bx(up-1.6,0.,ar-.7,a)*step(.4,h21(vec2(floor(uv.x/cell),vI.w)));col=mix(col,vec3(.07,.055,.045),o);}
       em+=col*vec3(1.,.60,.28)*uNight*(1.0*exp(-max(up+1.,0.)/5.5)+.16);
     }else if(st==6.){
@@ -208,25 +212,26 @@ export async function buildCity(D, S, Q, tick, places) {
   }
   walls(D, S, Q); for (let i = 0; i < todo.length; i++) { if (i % 6000 === 0) await tick(1); W.wall(S, ...todo[i]); } heroShops(S, W); passageShops(W); courtShops(W); W.fit(S, places);
 }
+const crenel = x => x > 285; // the walls of the Alcazaba have lost their battlements; those of Gibralfaro keep them
 function walls(D, S, Q) {
   const W = D.walls; let last = null;
   for (let i = 0; i < W.length; i += 5) {
     const ax = W[i] / 16, az = W[i + 1] / 16, bx = W[i + 2] / 16, bz = W[i + 3] / 16, k = W[i + 4], L = Math.hypot(bx - ax, bz - az); if (k === 3) continue;
-    const T_ = k === 1 ? .8 : k === 2 ? .35 : .13, h = k === 1 ? 6.2 : k === 2 ? 1.1 : 1.35, st = k === 1 ? ST.fort : k === 2 ? ST.hedge : ST.plain, dx = (bx - ax) / L, dz = (bz - az) / L, n = Math.max(1, Math.ceil(L / (k === 1 ? 6 : S.fine((ax + bx) / 2, (az + bz) / 2) ? 4 : 12))), sd = 700 + (i % 3);
+    const T_ = k === 1 ? .8 : k === 2 ? .35 : .13, h = k === 1 ? 6.2 : k === 2 ? 1.1 : 1.35, st = k === 1 || !k && ax > -120 && ax < 700 && az < -130 && S.h(ax, az) > 11 ? ST.fort : k === 2 ? ST.hedge : ST.plain, dx = (bx - ax) / L, dz = (bz - az) / L, n = Math.max(1, Math.ceil(L / (k === 1 ? 6 : S.fine((ax + bx) / 2, (az + bz) / 2) ? 4 : 12))), sd = 700 + (i % 3);
     for (let j = 0; j < n; j++) {
       if (inCut(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n) || inFar(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n)) continue; if (k !== 1 && S.rib.h(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n) !== undefined) continue; /* no hedge or garden wall stands on a path */ const x0 = ax + dx * L * j / n, z0 = az + dz * L * j / n, x1 = ax + dx * L * (j + 1) / n, z1 = az + dz * L * (j + 1) / n, g0 = S.h(x0, z0), g1 = S.h(x1, z1), e = k === 1 && j === 0 ? T_ * .6 : 0, e1 = k === 1 && j === n - 1 ? T_ * .6 : 0;
       const p = [[x0 - dx * e + dz * T_, z0 - dz * e - dx * T_], [x1 + dx * e1 + dz * T_, z1 + dz * e1 - dx * T_], [x1 + dx * e1 - dz * T_, z1 + dz * e1 + dx * T_], [x0 - dx * e - dz * T_, z0 - dz * e + dx * T_]];
       let low = 2; for (const c of p) low = Math.max(low, Math.max(g0, g1) - S.h(c[0], c[1]) + .5); for (const t of [.25, .5, .75]) for (const s of [-1, 1]) low = Math.max(low, Math.min(g0, g1) - S.h(x0 + (x1 - x0) * t + dz * T_ * s, z0 + (z1 - z0) * t - dx * T_ * s) + 1);
       const q = (u, v, a, b) => Q.wall(p[u][0], p[u][1], p[v][0], p[v][1], a - low, b - low, a + h, b + h, (a + b) / 2, st, sd, 0, h);
       q(0, 1, g0, g1); q(2, 3, g1, g0); if (j === n - 1) q(1, 2, g1, g1); if (!j) q(3, 0, g0, g0);
-      const Y = (i, g) => [p[i][0], g + h, p[i][1]], uv = [[0, 0], [1, 0], [1, 1]], tp = k === 1 ? ST.plain : st; Q.tri(Y(0, g0), Y(1, g1), Y(2, g1), tp, sd, uv); Q.tri(Y(0, g0), Y(2, g1), Y(3, g0), tp, sd, uv);
+      const Y = (i, g) => [p[i][0], g + h, p[i][1]], uv = [[0, 0], [1, 0], [1, 1]], tp = st === ST.fort ? ST.plain : st; Q.tri(Y(0, g0), Y(1, g1), Y(2, g1), tp, sd, uv); Q.tri(Y(0, g0), Y(2, g1), Y(3, g0), tp, sd, uv);
       S.seg(x0, z0, x1, z1, T_, Math.max(g0, g1) + h);
-      if (k === 1) for (let t = .8; t < L / n; t += 1.9) { const x = x0 + dx * t, z = z0 + dz * t, y = g0 + (g1 - g0) * t / (L / n) + h, r = Math.atan2(dz, dx); for (const s of [-1, 1]) Q.box(x + dz * T_ * .75 * s, z - dx * T_ * .75 * s, 1.05, .42, r, y - .05, y + .95, ST.fort, sd); }
+      if (k === 1 && crenel(ax)) for (let t = .8; t < L / n; t += 1.9) { const x = x0 + dx * t, z = z0 + dz * t, y = g0 + (g1 - g0) * t / (L / n) + h, r = Math.atan2(dz, dx); for (const s of [-1, 1]) Q.box(x + dz * T_ * .75 * s, z - dx * T_ * .75 * s, 1.05, .42, r, y - .05, y + .95, ST.fort, sd); }
     }
-    if (k === 1 && (!last || Math.hypot(ax - last[0], az - last[1]) > 27) && L > 3) { last = [ax, az]; tower(S, Q, ax, az, 5.4, Math.atan2(dz, dx), 9.5); }
+    if (k === 1 && (!last || Math.hypot(ax - last[0], az - last[1]) > 27) && L > 3) { last = [ax, az]; tower(S, Q, ax, az, 5.4, Math.atan2(dz, dx), crenel(ax) ? 9.5 : 7.4 + 2.4 * Math.abs(Math.sin(ax * 3.7 + az))); }
   }
 }
 export function tower(S, Q, x, z, w, rot, h, seed = 702) {
   const g = S.h(x, z), low = Math.min(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => S.h(x + (a * Math.cos(rot) - b * Math.sin(rot)) * w / 2, z + (a * Math.sin(rot) + b * Math.cos(rot)) * w / 2))), q = Q.box(x, z, w, w, rot, Math.min(g - 3, low - 1), g + h, ST.fort, seed, ST.flat, g); S.solid([q], -50, g + h, 4);
-  for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 1.8); for (let j = 0; j < n; j++) { const t = (j + .5) / n; Q.box(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 1, .45, Math.atan2(b[1] - a[1], b[0] - a[0]), g + h - .1, g + h + 1, ST.fort, seed); } }
+  if (crenel(x)) for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 1.8); for (let j = 0; j < n; j++) { const t = (j + .5) / n; Q.box(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 1, .45, Math.atan2(b[1] - a[1], b[0] - a[0]), g + h - .1, g + h + 1, ST.fort, seed); } }
 }

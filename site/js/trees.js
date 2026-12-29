@@ -3,6 +3,7 @@ import { T, lam, BOX, LOW } from './core.js';
 import { NOTREE, MORE } from './muelle.js';
 import { PLAQUES, BASINS } from './statues.js';
 import { byWall } from './merced.js';
+import { grows, pines } from './monte.js';
 const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 function atlas() { // 4 tiles across: leaves, needles, frond, bark; second row: orange tree, jacaranda, cypress, solid
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'), r = rnd(11);
@@ -82,13 +83,13 @@ export class Clear {
   }
 }
 export class Forest {
-  constructor(D, S, Q = 1) {
-    this.g = new T.Group(); this.t = []; this.spots = []; const mat = lam({ map: atlas(), vertexColors: true, alphaTest: .42, side: T.DoubleSide }, {
+  constructor(D, S, Q) {
+    this.S = S; this.g = new T.Group(); this.t = []; this.spots = []; const mat = lam({ map: atlas(), vertexColors: true, alphaTest: .42, side: T.DoubleSide }, {
       vp: 'varying vec3 vW;', v: 'vec3 wp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;float sw=smoothstep(2.,10.,transformed.y);transformed.x+=(sin(uT*1.1+wp.x*.11+wp.z*.07)+.4*sin(uT*2.7+wp.x*.5+transformed.y))*.09*sw;transformed.y+=sin(uT*1.9+wp.z*.4+transformed.x*.8)*.045*sw;vW=wp;', fp: 'varying vec3 vW;',
       f: '{vec3 lt=texture2D(uLight,lightUV(vW.xz)).rgb;float k=h21(floor(vW.xz/9.));diffuseColor.rgb*=(.86+.3*k)*1.35;diffuseColor.rgb*=mix(.7,1.,lt.r);vec3 V=normalize(vW-cameraPosition);totalEmissiveRadiance+=diffuseColor.rgb*uSunC*pow(max(dot(V,uSun),0.),4.)*.55*(1.-uNight);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.66,.33)*lt.g*uNight*.42;}'
     });
-    mat.shadowSide = T.DoubleSide; const M = models(), clear = this.clear = new Clear(S, M); this.lost = this.moved = 0; S.forest = this; const W = MORE.length ? [...D.trees, ...MORE.map((v, i) => i % 4 < 2 ? v * 16 : i % 4 === 3 ? v * 100 : v)] : D.trees, bins = new Map(), S_ = LOW ? 60 : 120; this.mat = mat;
-    for (let i = 0; i < W.length; i += 4) { let x = W[i] / 16, z = W[i + 1] / 16; let k = W[i + 2], tall = 1; if (z < -620 && x === 0) continue; if (i < D.trees.length && k !== 1 && x > -330 && x < 235) { const d = z - 52 + (x + 300) * .342; if (Math.abs(d) < 15 && (Math.round(x / 5) % 4)) { k = 1; tall = 1.12; } } /* the date palms that line the Paseo del Parque */ if (x > -575 && x < -530 && z > -255 && z < -212) { if (x < -550) { k = 1; tall = 1.42; } else k = 3; } /* Plaza de la Constitución: the row is tall palms, the three by the fountain are orange trees */ if (NOTREE.some(p => Math.hypot(p[0] - x, p[1] - z) < p[2]) || k === 3 && S.tables?.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.9)) continue; if (PLAQUES.some(p => Math.hypot(p[0] - x, p[1] - z) < (p[5] ?? 4.5)) || byWall(x, z) || BASINS.some(p => Math.hypot(p[0] - x, p[1] - z) < 5)) continue; let size_ = W[i + 3] / 100 * tall; { const w = clear.place(x, z, k, size_); if (!w) { this.lost++; continue; } if (w[0] !== x || w[1] !== z || w[2] !== size_) this.moved++; [x, z, size_] = w; } const key = (Math.floor((x - BOX.x0) / S_) * 64 + Math.floor((z - BOX.z0) / S_)) * 8 + k; let b = bins.get(key); b || bins.set(key, b = []); b.push(x, z, size_); this.spots.push([x, z, k]); if (k !== 3) S.circle(x, z, .28, -50, S.h(x, z) + 5); }
+    mat.shadowSide = T.DoubleSide; const M = models(), clear = this.clear = new Clear(S, M); this.lost = this.moved = 0; S.forest = this; const N0 = D.trees.length + MORE.length, X = [...MORE, ...pines(S, Q)], W = [...D.trees, ...X.map((v, i) => i % 4 < 2 ? v * 16 : i % 4 === 3 ? v * 100 : v)], bins = new Map(), S_ = LOW ? 60 : 120; this.mat = mat;
+    for (let i = 0; i < W.length; i += 4) { let x = W[i] / 16, z = W[i + 1] / 16; let k = W[i + 2], tall = 1; if (z < -620 && x === 0) continue; if (i < D.trees.length && k !== 1 && x > -330 && x < 235) { const d = z - 52 + (x + 300) * .342; if (Math.abs(d) < 15 && (Math.round(x / 5) % 4)) { k = 1; tall = 1.12; } } /* the date palms that line the Paseo del Parque */ if (x > -575 && x < -530 && z > -255 && z < -212) { if (x < -550) { k = 1; tall = 1.42; } else k = 3; } /* Plaza de la Constitución: the row is tall palms, the three by the fountain are orange trees */ if (NOTREE.some(p => Math.hypot(p[0] - x, p[1] - z) < p[2]) || k === 3 && S.tables?.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.9)) continue; if (PLAQUES.some(p => Math.hypot(p[0] - x, p[1] - z) < (p[5] ?? 4.5)) || byWall(x, z) || BASINS.some(p => Math.hypot(p[0] - x, p[1] - z) < 5)) continue; let size_ = W[i + 3] / 100 * tall; if (i < N0) { const g = grows(x, z, k, size_, S.h(x, z)); if (!g) continue; [k, size_] = g; } { const w = clear.place(x, z, k, size_); if (!w) { this.lost++; continue; } if (w[0] !== x || w[1] !== z || w[2] !== size_) this.moved++; [x, z, size_] = w; } const key = (Math.floor((x - BOX.x0) / S_) * 64 + Math.floor((z - BOX.z0) / S_)) * 8 + k; let b = bins.get(key); b || bins.set(key, b = []); b.push(x, z, size_); this.spots.push([x, z, k]); if (k !== 3) S.circle(x, z, .28, -50, S.h(x, z) + 5); }
     const m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), s = new T.Vector3(), p = new T.Vector3(), size = {};
     for (const [key, b] of bins) {
       const k = key % 8, n = b.length / 3, o = M[k].map(g => new T.InstancedMesh(g, mat, n)); let cx = 0, cz = 0;
@@ -96,7 +97,7 @@ export class Forest {
       o[0].castShadow = o[1].castShadow = o[0].receiveShadow = true; o.forEach(j => { j.computeBoundingSphere(); this.g.add(j); }); this.t.push({ o, x: cx, z: cz });
     }
   }
-  lod(c, near) { for (const t of this.t) { const d = Math.hypot(t.x - c.x, t.z - c.z, c.y * .8), n = d < near; t.o[0].visible = n; t.o[1].visible = !n; } }
+  lod(c, near) { const up = Math.max(0, c.y - this.S.h(c.x, c.z)); /* height over the hill, not over the sea */ for (const t of this.t) { const d = Math.hypot(t.x - c.x, t.z - c.z, up * .8), n = d < near; t.o[0].visible = n; t.o[1].visible = !n; } }
 }
 
 // tree pits: wherever a trunk rises from paving, a square of soil framed in stone and steel
