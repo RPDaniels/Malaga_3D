@@ -20,11 +20,14 @@ export function grows(x, z, k, c, y) {
   if (south(x, z)) return r < .76 ? [2, .5 + q * .45] : r < .83 ? [4, .7 + q * .3] : [0, .4 + q * .3];
   return r < .92 ? [2, .85 + q * .45] : [4, .8 + q * .4];
 }
+// true where the map has greenery, away from roads and paving
+export function greenery(edge) {
+  const w = 1340, h = 1040, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(edge, 0, 0, w, h); const E = cx.getImageData(0, 0, w, h).data; return (x, z) => { const i = (Math.floor((z - BOX.z0) / (BOX.z1 - BOX.z0) * h) * w + Math.floor((x - BOX.x0) / (BOX.x1 - BOX.x0) * w)) * 4; return E[i + 1] > 150 && E[i] < 90; };
+}
 // the pines that the map leaves out
-export function pines(S, edge) {
-  const w = 1340, h = 1040, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(edge, 0, 0, w, h); const E = cx.getImageData(0, 0, w, h).data, open = (x, z) => { const i = (Math.floor((z - BOX.z0) / (BOX.z1 - BOX.z0) * h) * w + Math.floor((x - BOX.x0) / (BOX.x1 - BOX.x0) * w)) * 4; return E[i + 1] > 150 && E[i] < 90; }; /* only where the map has greenery */
+export function pines(S) {
   const o = [], G = LOW ? 11 : 7.6; for (let i = 0; i < 660 / G; i++) for (let j = 0; j < 560 / G; j++) {
-    const x = -20 + (i + .15 + .7 * rnd(i, j, 2)) * G, z = -800 + (j + .15 + .7 * rnd(i, j, 3)) * G; if (!open(x, z) || south(x, z) || theatre(x, z) || inner(x, z) > .02 || S.wet(x, z)) continue; const y = S.h(x, z); if (wild(x, z, y) < .6 || S.top(x, z) > y + .3) continue;
+    const x = -20 + (i + .15 + .7 * rnd(i, j, 2)) * G, z = -800 + (j + .15 + .7 * rnd(i, j, 3)) * G; if (!S.open(x, z) || south(x, z) || theatre(x, z) || inner(x, z) > .02 || S.wet(x, z)) continue; const y = S.h(x, z); if (wild(x, z, y) < .6 || S.top(x, z) > y + .3) continue;
     if (seg(x, z, 119, -290, 330, -480) < 16 && rnd(i, j, 4) < .75 || rnd(i, j, 5) < .2) continue; /* open ground along the walls of the Coracha */ o.push(x, z, 2, .75 + .5 * rnd(i, j, 6));
   }
   return o;
@@ -32,7 +35,7 @@ export function pines(S, edge) {
 // low scrub: x, z, size
 export function scrub(S) {
   const o = [], G = 5.2; for (let i = 0; i < 780 / G; i++) for (let j = 0; j < 640 / G; j++) {
-    const x = -120 + (i + rnd(i, j, 7)) * G, z = -800 + (j + rnd(i, j, 8)) * G, y = S.h(x, z), w = wild(x, z, y); if (w < .35 || S.wet(x, z) || S.top(x, z) > y + .3 || S.rib.h(x, z) !== undefined) continue; const c = .5 + .5 * Math.sin(x * .061 + Math.sin(z * .043) * 2) * Math.cos(z * .071);
+    const x = -120 + (i + rnd(i, j, 7)) * G, z = -800 + (j + rnd(i, j, 8)) * G, y = S.h(x, z), w = wild(x, z, y); if (w < .35 || [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(p => !S.open(x + p[0], z + p[1])) || S.wet(x, z) || S.top(x, z) > y + .3 || [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(p => S.rib.h(x + p[0], z + p[1]) !== undefined)) continue; const c = .5 + .5 * Math.sin(x * .061 + Math.sin(z * .043) * 2) * Math.cos(z * .071);
     if (rnd(i, j, 9) > (theatre(x, z) ? .3 : south(x, z) ? .3 + .6 * c : .16)) continue; o.push(x, z, .7 + 1.1 * rnd(i, j, 10) ** 2);
   }
   return o;
