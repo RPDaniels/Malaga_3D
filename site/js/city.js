@@ -1,6 +1,7 @@
 // Buildings and walls: geometry in tiles, façades drawn by one shader
 import { inOcon } from './ocon.js';
 import { inCut, inFar, spans } from './pit.js';
+import { openSquare } from './callao.js';
 import { claim, heroShops } from './heroes.js';
 import { POR, portrait, uPor } from './portraits.js';
 import { courtShops } from './gerencia.js';
@@ -194,6 +195,7 @@ export async function buildCity(D, S, Q, tick, places) {
     for (let k = 0; k < nr; k++) { const c = R[r++], a = []; for (let j = 0; j < c; j++, p += 2) a.push([P[p] / 16, P[p + 1] / 16]); rings.push(a); }
     const o = rings[0]; if (o[0][1] > 390 && o[0][0] > 60 && o[0][0] < 300) { const v = o.map(p => S.up(...p)), a = Math.min(...v); lo += a; y += o[0][1] > 505 ? v.reduce((p, q) => p + q) / v.length : a; } const A = Math.abs(area(o)), b = obb(o); if (!b) continue; const rnd = (seed * 16807 % 997) / 997, rn2 = (seed * 48271 % 991) / 991;
     let pitched = nr === 1 && o.length < 14 && A > 18 && A < 900 && A / b.A > .8 && Math.min(b.w, b.d) < 19 && mf === 0 && (st === 1 && rnd < .6 || st === 2 && rnd < .82 || st === 4 && rnd < .7);
+    if (openSquare(S, rings)) continue; // the map puts a hut across the square beside Callejón Callao
     if (A < 60 && inCut(o.reduce((q, p) => q + p[0], 0) / o.length, o.reduce((q, p) => q + p[1], 0) / o.length)) continue; // a hut the map puts on the tunnel pavement
     if (o[0][1] > 20) { if (A < 60 && S.inPoly(rings, 221.5, 25)) continue; /* the shed of the lower square, see gerencia.js */ if (A > 9000 && S.inPoly(rings, 220, 320)) { quayShops(W, S, o, y); continue; } if (A < 420 && S.inPoly(rings, -380, 105) || A < 14 && PILLARS.some(q => Math.hypot(q[0] - o[0][0], q[1] - o[0][1]) < 4)) continue; } const brick = [[-440, 60], [-452, 62], [-425, 45], [-380, 30]].some(q => S.inPoly(rings, ...q)); if (brick) { st = 1; pitched = false; } // hand-made elsewhere, or red brick between cream pilasters
     if (A < 220 && o[0][0] > 30 && o[0][0] < 60 && (S.inPoly(rings, 44.5, -12) || S.inPoly(rings, 35.2, -3.4) || S.inPoly(rings, 58.6, -11.1))) continue; // the auditorium, see ocon.js, and two huts that are not there

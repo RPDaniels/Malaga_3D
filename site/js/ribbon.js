@@ -1,5 +1,6 @@
 // Platforms of streets and hill paths: whatever the slope of the hill, the way itself is level from side to side.
 // Each is a strip of ground cut into the terrain; where the cut leaves a step there is a low wall (tools/level.py gives the axes)
+import { replaced } from './callao.js';
 const CELL = 10;
 // ways added by hand: the flight between the Plaza de la Merced and Mundo Nuevo, from wall to wall
 export const EXTRA = [{ w: 5.3, P: [[-48.8, -406.6, 14.5], [-47.0, -404.55, 14.6], [-32.7, -388.2, 20.75], [-30.9, -386.1, 21.05], [-28.3, -383.0, 21.25]] }];
@@ -7,14 +8,18 @@ export class Ribbons {
   constructor(D, box) {
     let { rn, rp } = D; this.box = box; this.list = []; this.cells = new Map(); if (!rn) return; rn = [...rn, ...EXTRA.flatMap(e => [e.P.length, e.w * 100])]; rp = [...rp, ...EXTRA.flatMap(e => e.P.flatMap(([x, z, y]) => [x * 16, z * 16, y * 32]))];
     for (let i = 0, p = 0; i < rn.length; i += 2) {
-      const n = rn[i], w = rn[i + 1] / 100, P = []; for (let k = 0; k < n; k++, p += 3) P.push([rp[p] / 16, rp[p + 1] / 16, rp[p + 2] / 32]);
+      const n = rn[i], w = rn[i + 1] / 100, P = []; for (let k = 0; k < n; k++, p += 3) P.push([rp[p] / 16, rp[p + 1] / 16, rp[p + 2] / 32]); if (replaced(P)) continue;
       const u = [], e = []; for (let k = 1; k < n; k++) { const a = P[k - 1], b = P[k], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; u.push([(b[0] - a[0]) / L, (b[1] - a[1]) / L, L]); }
       for (let k = 0; k < n; k++) { const a = u[Math.max(0, k - 1)], b = u[Math.min(n - 2, k)]; let x = a[0] + b[0], z = a[1] + b[1]; const l = Math.hypot(x, z) || 1; x /= l; z /= l; const m = Math.min(1.35, 1 / Math.max(.5, x * a[0] + z * a[1])) * w; e.push([[P[k][0] - z * m, P[k][1] + x * m], [P[k][0] + z * m, P[k][1] - x * m]]); }
       // on the inside of a tight bend the edge must not run backwards
       for (let g = 0; g < 3; g++) for (let k = 1; k < n; k++) for (const s of [0, 1]) { const a = e[k - 1][s], b = e[k][s], d = u[k - 1]; if ((b[0] - a[0]) * d[0] + (b[1] - a[1]) * d[1] < .02) for (const q of [k - 1, k]) { e[q][s] = [P[q][0] + (e[q][s][0] - P[q][0]) * .5, P[q][1] + (e[q][s][1] - P[q][1]) * .5]; } }
-      const R = { P, e, w, u }; this.list.push(R);
-      for (let k = 1; k < n; k++) { const q = [e[k - 1][0], e[k - 1][1], e[k][1], e[k][0]], o = { q, R, k, a: P[k - 1][2], b: P[k][2], A: P[k - 1], d: u[k - 1], tri: [[q[0], q[1], q[2]], [q[0], q[2], q[3]]].map(ccw) }; const X = q.map(v => v[0]), Z = q.map(v => v[1]); o.bb = [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)]; this.each(o.bb, c => { let l = this.cells.get(c); l || this.cells.set(c, l = []); l.push(o); }); }
+      this.put(P, e, w, u);
     }
+  }
+  // one platform: its axis with the heights, and the two points of its edges at each point of the axis
+  put(P, e, w, u = P.slice(1).map((b, k) => { const a = P[k], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / L, (b[1] - a[1]) / L, L]; })) {
+    const n = P.length, R = { P, e, w, u }; this.list.push(R);
+    for (let k = 1; k < n; k++) { const q = [e[k - 1][0], e[k - 1][1], e[k][1], e[k][0]], o = { q, R, k, a: P[k - 1][2], b: P[k][2], A: P[k - 1], d: u[k - 1], tri: [[q[0], q[1], q[2]], [q[0], q[2], q[3]]].map(ccw) }; const X = q.map(v => v[0]), Z = q.map(v => v[1]); o.bb = [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)]; this.each(o.bb, c => { let l = this.cells.get(c); l || this.cells.set(c, l = []); l.push(o); }); }
   }
   each(b, f) { for (let i = Math.floor(b[0] / CELL); i <= Math.floor(b[2] / CELL); i++) for (let j = Math.floor(b[1] / CELL); j <= Math.floor(b[3] / CELL); j++) f(i * 4096 + j); }
   // height of the platform at a point, or undefined; where two overlap, the upper one, which is the one seen
