@@ -24,6 +24,7 @@ export const PLACES = [
   { id: 'invisible', n: 'La Invisible', x: -553.8, z: -451, a: 4.42, r: 16, t: 'Casa burguesa de la calle Nosquera, terminada en 1876. Desde marzo de 2007 es un centro social y cultural que gestionan los propios vecinos, con un patio ajardinado en el interior.' },
   { id: 'thyssen', s: 'Thyssen', n: 'Museo Carmen Thyssen', x: -628, z: -260, a: 2.5, r: 20, t: 'Abrió en 2011 en el palacio de Villalón, del siglo XVI. Guarda sobre todo pintura andaluza y española del siglo XIX.' },
   { id: 'cervantes', up: 1, s: 'Teatro Cervantes', n: 'Teatro Cervantes', x: -257, z: -605, r: 24, t: 'Se inauguró en 1870, sobre otro teatro que se había quemado. El techo de la sala lo pintó Bernardo Ferrándiz, y aquí se celebra el Festival de Málaga.' },
+  { id: 'victoria', s: 'La Victoria', n: 'Santuario de la Victoria', x: 243, z: -1105.5, a: 2.64, r: 26, t: 'La basílica de la patrona de Málaga, donde acamparon los Reyes Católicos durante el asedio de 1487. Guarda un camarín barroco y, debajo, el panteón de los condes de Buenavista.' },
   { id: 'lariosc', s: 'Larios Centro', n: 'Centro comercial Larios', x: -1462, z: 484, r: 34, t: 'Abrió en 1996 junto a la plaza de la Solidaridad. Las ondas blancas recorren toda la fachada, y encima hay viviendas y un hotel.' },
   { id: 'vialia', s: 'Vialia', n: 'Vialia y estación María Zambrano', x: -1374, z: 756, r: 40, t: 'La estación donde llega el AVE desde 2007, con el centro comercial dentro. Lleva el nombre de la filósofa de Vélez-Málaga. Los dos pabellones de los lados son de la estación antigua.' },
 ];

@@ -338,7 +338,6 @@ export async function details(K, S, Q, scene, calm = async () => 0) {
 export const SIGNS = [
   [236, 12, 14, 'Plaza de la Gerencia', 'Un patio hundido junto al Pompidou, con locales bajo un borde curvo y una rampa larga para bajar.'],
   [334, -14, 7, 'Aparcamiento Muelle Uno', 'La rampa baja al aparcamiento que hay debajo del centro comercial.'],
-  [254, -1114, 16, 'Santuario de la Victoria', 'La basílica de la patrona de Málaga. Guarda un camarín barroco y, debajo, el panteón de los condes de Buenavista.'],
   [-281, -193, 9, 'Palacio de Zea-Salvatierra', 'Casa señorial del siglo XVIII con portada barroca de mármol. Fue ayuntamiento, correos y museo de Bellas Artes.'],
   [-323, -196, 13, 'Iglesia del Sagrario', 'Junto a la Catedral. Su gran portada gótica es una de las pocas piezas de ese estilo que quedan en Málaga.'],
   [-158, -372, 13, 'Iglesia de Santiago', 'Una de las parroquias más antiguas de la ciudad. Conserva una portada y una torre mudéjares, y en ella bautizaron a Pablo Picasso en 1881.'],

@@ -8,7 +8,7 @@
 
 **¿Tu ordenador va justo?** [▶ Jugar a la versión ligera](https://rpdaniels.github.io/Malaga_3D/ligera/): la misma ciudad y las mismas biznagas, con mucho menos trabajo para la tarjeta gráfica.
 
-Un paseo por el centro de Málaga en el navegador, a pie o volando como una gaviota. Tu misión es encontrar las **24 biznagas** escondidas por la ciudad. De camino puedes descubrir **26 lugares**, de la Catedral al Pompidou. No hay tiempo ni enemigos.
+Un paseo por el centro de Málaga en el navegador, a pie o volando como una gaviota. Tu misión es encontrar las **24 biznagas** escondidas por la ciudad. De camino puedes descubrir **27 lugares**, de la Catedral al Pompidou. No hay tiempo ni enemigos.
 
 | | |
 |---|---|
