@@ -62,7 +62,12 @@ export const NEW = { O: [79.1, -319.5], u: [.6756, .7373], W: 3.1, road: 2.35, w
   st: (x, z) => { const a = x - NEW.O[0], b = z - NEW.O[1]; return [a * NEW.u[0] + b * NEW.u[1], b * NEW.u[0] - a * NEW.u[1]]; }, at: (s, t = 0) => [NEW.O[0] + NEW.u[0] * s - NEW.u[1] * t, NEW.O[1] + NEW.u[1] * s + NEW.u[0] * t, ...NEW.u], mound: () => -99 };
 const small = (x, z, y) => { const N = NEW, [s, t] = N.st(x, z), w = Math.abs(t); if (s < N.s0 || s > N.s1 || w > N.W + 1.6) return null; const F = N.floor(s) + (w > N.road ? N.walk : 0); if (w <= N.W) { if (s < N.a || s > N.b) return { cut: true, F, s, e: Math.min(1, Math.min(s - N.s0, N.s1 - s) / 1.5) }; if (y !== undefined && y < N.floor(s) + N.vault(t) - .1) return { in: true, F, s, t, T: N }; } return { hill: -99, s, t, T: N }; };
 // how high a wall must stay over the way through, or nothing
-export const spans = (x, z) => { if (x < 70 || x > 125 || z < -330 || z > -270) return undefined; const [s, t] = NEW.st(x, z); return s > NEW.a - 2 && s < NEW.b + 2 && Math.abs(t) < NEW.W + 1 ? NEW.floor(s) + 5 : undefined; };
+export const spans = (x, z) => {
+  if (x > 70 && x < 125 && z > -330 && z < -270) { const [s, t] = NEW.st(x, z); if (s > NEW.a - 2 && s < NEW.b + 2 && Math.abs(t) < NEW.W + 1) return NEW.floor(s) + 5; }
+  if (!near(x, z)) return undefined; const [s, t] = TUN.st(x, z); return s >= TUN.a && s <= TUN.b && Math.abs(t) < TUN.W + 1.5 ? TUN.floor(s) + 6.7 : undefined; // the road tunnel: nothing hangs below its vault
+};
+// close to a mouth of the road tunnel, where a wall has to be cut finely to end at the edge
+export const byMouth = (x, z) => { if (!near(x, z)) return false; const [s, t] = TUN.st(x, z); return Math.abs(t) < 14 && (Math.abs(s - TUN.a) < 14 || Math.abs(s - TUN.b) < 14); };
 const near = (x, z) => x > -100 && x < 292 && z > -420 && z < -222;
 export const tunnel = (x, z, y) => { // null away from it; otherwise the floor there, or the height of the hill above
   if (x > 70 && x < 125 && z > -330 && z < -270 && !(y < 27)) { const q = small(x, z, y); if (q) return q; } /* the road tunnel runs across it, twenty metres below */ if (!near(x, z)) return null; const [s, t] = TUN.st(x, z), w = Math.abs(t); if (s < TUN.s0 || s > TUN.s1 || w > 18) return null; const F = TUN.floor(s) + (w > TUN.road ? TUN.walk : 0);
