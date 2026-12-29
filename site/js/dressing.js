@@ -142,8 +142,15 @@ export class Dressing {
       if (s.low) continue; // under a deck: nothing stands outside
       const g = (t, u, o, r, ...z) => { const x = X + dx * u + nx * o, e = Z + dz * u + nz * o, h = S.h(x, e); if (S.top(x, e) > h + .3) return false; this.put(t, x, h, e, nx, nz, 1, 1, 1, ...z); S.circle(x, e, r, -50, h + 1.2); return true; };
       if (K === 3 && sd > 1.8) { g('rack', -wd * .36, .62, .3); if (wd > 3.6) g('rack', wd * .38, .62, .3); } if ((K === 1 || K === 2 || K === 4) && sd > 2.2 && q > .3) g('menu', -wd * .42, .85, .3); if (K > 5 && q < .3) this.plant(S, X - dx * wd / 2 + nx * .5, Z - dz * wd / 2 + nz * .5, nx, nz, Math.floor(q * 9), wood);
-      if ((K === 1 || K === 2 || K === 4) && s.ped && sd > (s.th === 1 ? 6 : 3.7)) { const c = CLOTH[Math.floor(fr(q * 31) * CLOTH.length)], col = fr(q * 7) < .6 ? '#f3efe4' : c; for (const o of sd > 7.5 ? [3, 6] : [3]) { const x = X + nx * o, e = Z + nz * o; let free = !byWall(x, e, 1.2); for (const [a, b] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (S.top(x + a, e + b) > S.h(x, e) + .7) free = false; if (free && (o < 4 || o < sd - 2)) { this.put('terrace', x, S.h(x, e), e, nx, nz, 1, 1, 1, col); (S.tables ||= []).push([x, e]); S.circle(x, e, .95, -50, S.h(x, e) + .8); } } }
+      if ((K === 1 || K === 2 || K === 4) && s.ped && sd > (s.th === 1 ? 6 : 3.7)) { const c = CLOTH[Math.floor(fr(q * 31) * CLOTH.length)], col = fr(q * 7) < .6 ? '#f3efe4' : c; for (const o of sd > 7.5 ? [3, 6] : [3]) { const x = X + nx * o, e = Z + nz * o; let free = !byWall(x, e, 1.2); for (const [a, b] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (S.top(x + a, e + b) > S.h(x, e) + .7) free = false; if (free && (o < 4 || o < sd - 2) && this.seat(S, x, e, nx, nz)) { this.put('terrace', x, S.h(x, e), e, nx, nz, 1, 1, 1, col); (S.tables ||= []).push([x, e]); S.circle(x, e, .95, -50, S.h(x, e) + .8); } } }
     } this.real = n;
+  }
+  // a table under its sunshade needs level paving off the roadway, clear of the middle of every street, and must leave three metres to walk past
+  seat(S, x, z, nx, nz) {
+    const h = S.h(x, z), R = 1.62; for (let i = 0; i < 8; i++) { const a = x + Math.cos(i * .7854) * R, b = z + Math.sin(i * .7854) * R; if (S.walk.sd(a, b) > -.3 || Math.abs(S.h(a, b) - h) > .3) return false; }
+    for (const l of S.near(x, z, l => !l.tun)) for (let j = 1; j < l.pts.length; j++) if (segd(l.pts[j - 1], l.pts[j], x, z) < (l.rank === 1 && !l.name ? 1.9 : 2.4)) return false;
+    if ((S.tables || []).some(([a, b]) => Math.hypot(a - x, b - z) < 2.9 || Math.abs((a - x) * nx + (b - z) * nz) > 3.3 && Math.abs((a - x) * nx + (b - z) * nz) < 6.3 && Math.abs((b - z) * nx - (a - x) * nz) < 2 && Math.hypot(a - x, b - z) > 3.1)) return false;
+    for (let d = R; d < R + 3; d += .3) { const a = x + nx * d, b = z + nz * d; if (S.probe(a, b, h, .55, .1).b || S.walk.sd(a, b) > .1 && d < R + 1.2) return false; } return true;
   }
   // pots and clipped bushes wait until everything else stands (finish), so that the room left in the street can be measured
   plant(S, x, z, nx, nz, k, col) { this.S = S; (this.plants ||= []).push([x, z, nx, nz, k, col]); }
