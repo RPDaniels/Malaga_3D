@@ -57,13 +57,20 @@ export const TUN = { ax: AX, cum: CU, W: 7.7, road: 6.3, walk: .2, a: 47, b: 357
   cor: { a: 364, w: 17.6 }, // the paved recess of the Coracha fountain, beside the eastern cutting
   // the hill made good over the western mouth, where the survey is too coarse to show it
   mound: (s, t) => s < TUN.a - .2 || s > 125 ? -99 : TUN.floor(s) + 7.1 - Math.max(0, Math.abs(t) - 9.2) * .95 };
+// The little tunnel of Mundo Nuevo: the drive of Juan Temboury goes under the Coracha and comes out on the other side (line and length from the map)
+export const NEW = { O: [79.1, -319.5], u: [.6756, .7373], W: 3.1, road: 2.35, walk: .14, a: 9, b: 47.6, s0: 3, s1: 53, floor: s => 33.72 - 1.72 * Math.max(0, Math.min(1, (s - 5) / 44)), vault: t => 1.5 + Math.sqrt(Math.max(0, 9.61 - t * t)),
+  st: (x, z) => { const a = x - NEW.O[0], b = z - NEW.O[1]; return [a * NEW.u[0] + b * NEW.u[1], b * NEW.u[0] - a * NEW.u[1]]; }, at: (s, t = 0) => [NEW.O[0] + NEW.u[0] * s - NEW.u[1] * t, NEW.O[1] + NEW.u[1] * s + NEW.u[0] * t, ...NEW.u], mound: () => -99 };
+const small = (x, z, y) => { const N = NEW, [s, t] = N.st(x, z), w = Math.abs(t); if (s < N.s0 || s > N.s1 || w > N.W + 1.6) return null; const F = N.floor(s) + (w > N.road ? N.walk : 0); if (w <= N.W) { if (s < N.a || s > N.b) return { cut: true, F, s, e: Math.min(1, Math.min(s - N.s0, N.s1 - s) / 1.5) }; if (y !== undefined && y < N.floor(s) + N.vault(t) - .1) return { in: true, F, s, t, T: N }; } return { hill: -99, s, t, T: N }; };
+// how high a wall must stay over the way through, or nothing
+export const spans = (x, z) => { if (x < 70 || x > 125 || z < -330 || z > -270) return undefined; const [s, t] = NEW.st(x, z); return s > NEW.a - 2 && s < NEW.b + 2 && Math.abs(t) < NEW.W + 1 ? NEW.floor(s) + 5 : undefined; };
 const near = (x, z) => x > -100 && x < 292 && z > -420 && z < -222;
 export const tunnel = (x, z, y) => { // null away from it; otherwise the floor there, or the height of the hill above
-  if (!near(x, z)) return null; const [s, t] = TUN.st(x, z), w = Math.abs(t); if (s < TUN.s0 || s > TUN.s1 || w > 18) return null; const F = TUN.floor(s) + (w > TUN.road ? TUN.walk : 0);
-  if (w <= TUN.W) { if (s < TUN.a || s > TUN.b) return { cut: true, F, s, e: Math.min(1, Math.min(s - TUN.s0, TUN.s1 - s) / 14) }; if (y !== undefined && y < TUN.floor(s) + TUN.vault(t) - .1) return { in: true, F, s, t }; }
+  if (x > 70 && x < 125 && z > -330 && z < -270 && !(y < 27)) { const q = small(x, z, y); if (q) return q; } /* the road tunnel runs across it, twenty metres below */ if (!near(x, z)) return null; const [s, t] = TUN.st(x, z), w = Math.abs(t); if (s < TUN.s0 || s > TUN.s1 || w > 18) return null; const F = TUN.floor(s) + (w > TUN.road ? TUN.walk : 0);
+  if (w <= TUN.W) { if (s < TUN.a || s > TUN.b) return { cut: true, F, s, e: Math.min(1, Math.min(s - TUN.s0, TUN.s1 - s) / 14) }; if (y !== undefined && y < TUN.floor(s) + TUN.vault(t) - .1) return { in: true, F, s, t, T: TUN }; }
   if (t < 0 && s > TUN.cor.a && w < TUN.cor.w) return { cut: true, F, s, e: Math.min(1, (TUN.s1 - s) / 9) };
-  return { hill: w > 16 ? -99 : TUN.mound(s, t), s, t };
+  return { hill: w > 16 ? -99 : TUN.mound(s, t), s, t, T: TUN };
 };
 const strips = [[TUN.s0, 0, 1], [0, 0, 2], [0, 87, 3], [TUN.b + .3, 0, 6], [0, TUN.s1, 7], [TUN.cor.a, 0, 6, 1], [0, TUN.s1, 7, 1]].map(([a, b, i, far]) => { const s0 = a || CU[i - 1], s1 = b || CU[i], e = .6; const [x0, z0] = AX[i - 1], u = (AX[i][0] - x0) / (CU[i] - CU[i - 1]), v = (AX[i][1] - z0) / (CU[i] - CU[i - 1]), P = (s, t) => [x0 + u * (s - CU[i - 1]) - v * t, z0 + v * (s - CU[i - 1]) + u * t], w = far ? TUN.cor.w : TUN.W, v1 = far ? -TUN.W + .3 : TUN.W; const q = { ring: [P(s0 - (a ? 0 : e), -w), P(s1 + (b ? 0 : e), -w), P(s1 + (b ? 0 : e), v1), P(s0 - (a ? 0 : e), v1)] }; q.E = halves(q.ring); q.b = span(q.ring); return q; });
+for (const [a, b] of [[NEW.s0, NEW.a + .3], [NEW.b - 3.6, NEW.s1]]) { const q = { ring: [[a, -NEW.W], [b, -NEW.W], [b, NEW.W], [a, NEW.W]].map(p => NEW.at(...p).slice(0, 2)) }; q.E = halves(q.ring); q.b = span(q.ring); strips.push(q); }
 export const TUNGLSL = strips.map(q => `if(vW.x>${n(q.b[0])}&&vW.x<${n(q.b[1])}&&vW.z>${n(q.b[2])}&&vW.z<${n(q.b[3])}){vec2 q=vW.xz;if(${q.E.map(e => `(${n(e[0])}*q.x+${n(e[1])}*q.y+${n(e[2])}>0.)`).join('&&')})discard;}`).join('');
 export const inCut = (x, z) => tunnel(x, z)?.cut === true;

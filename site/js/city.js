@@ -1,11 +1,12 @@
 // Buildings and walls: geometry in tiles, façades drawn by one shader
 import { inOcon } from './ocon.js';
-import { inCut, inFar } from './pit.js';
+import { inCut, inFar, spans } from './pit.js';
 import { claim, heroShops } from './heroes.js';
 import { POR, portrait, uPor } from './portraits.js';
 import { courtShops } from './gerencia.js';
 import { passageShops } from './pompidou.js';
 import { muralWalls } from './soho.js';
+import { steelEdge } from './coracha.js';
 import { palaceBlock, byDrive } from './palacio.js';
 import { T, U, lam, BOX, Buf, once } from './core.js';
 import { Dressing, theme, quarter } from './dressing.js';
@@ -223,20 +224,23 @@ export async function buildCity(D, S, Q, tick, places) {
   walls(D, S, Q); for (let i = 0; i < todo.length; i++) { if (i % 6000 === 0) await tick(1); W.wall(S, ...todo[i]); } heroShops(S, W); passageShops(W); courtShops(W); W.fit(S, places);
 }
 const crenel = x => x > 285; // the walls of the Alcazaba have lost their battlements; those of Gibralfaro keep them
+// the rampart does not dip where the hill is cut for the mouths of the little tunnel
+const lift = (S, x, z, k) => { const g = S.h(x, z); if (k !== 1 || x < 100 || x > 122 || z < -298 || z > -274) return g; const d = Math.hypot(x - 110.6, z + 285.2); return Math.max(g, 41 - Math.max(0, d - 5) * .8); };
 function walls(D, S, Q) {
   const W = D.walls; let last = null;
   for (let i = 0; i < W.length; i += 5) {
     const A0 = [W[i] / 16, W[i + 1] / 16], B0 = [W[i + 2] / 16, W[i + 3] / 16], k = W[i + 4], L0 = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]); if (k === 3) continue; let mark = k === 1;
     for (const [ax, az, bx, bz] of clearOf(S, A0, B0, L0, k === 1 ? 1.1 : k === 2 ? .4 : .2, k === 1)) { const L = Math.hypot(bx - ax, bz - az);
-    const T_ = k === 1 ? .8 : k === 2 ? .35 : .13, h = k === 1 ? 6.2 : k === 2 ? 1.1 : 1.35, st = k === 1 || !k && ax > -120 && ax < 700 && az < -130 && S.h(ax, az) > 11 ? ST.fort : k === 2 ? ST.hedge : ST.plain, dx = (bx - ax) / L, dz = (bz - az) / L, n = Math.max(1, Math.ceil(L / (k === 1 ? 6 : S.fine((ax + bx) / 2, (az + bz) / 2) ? 4 : 12))), sd = 700 + (i % 3);
+    const T_ = k === 1 ? .8 : k === 2 ? .35 : .13, h = k === 1 ? 6.2 : k === 2 ? 1.1 : 1.35, st = k === 1 || !k && ax > -120 && ax < 700 && az < -130 && S.h(ax, az) > 11 ? ST.fort : k === 2 ? ST.hedge : ST.plain, dx = (bx - ax) / L, dz = (bz - az) / L, n = Math.max(1, Math.ceil(L / (k === 1 ? (az < -270 && az > -330 && ax > 70 && ax < 125 ? 1.5 : 6) : S.fine((ax + bx) / 2, (az + bz) / 2) ? 4 : 12))), sd = 700 + (i % 3);
     for (let j = 0; j < n; j++) {
-      if (k !== 1 && inOcon(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n, 3.2)) continue; if (inCut(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n) || inFar(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n)) continue; const x0 = ax + dx * L * j / n, z0 = az + dz * L * j / n, x1 = ax + dx * L * (j + 1) / n, z1 = az + dz * L * (j + 1) / n, g0 = S.h(x0, z0), g1 = S.h(x1, z1), e = k === 1 && j === 0 ? T_ * .6 : 0, e1 = k === 1 && j === n - 1 ? T_ * .6 : 0;
+      if (k === 2 && steelEdge(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n)) continue; if (k !== 1 && inOcon(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n, 3.2)) continue; if (inCut(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n) && !(k === 1 && spans(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n)) || inFar(ax + dx * L * (j + .5) / n, az + dz * L * (j + .5) / n)) continue; const x0 = ax + dx * L * j / n, z0 = az + dz * L * j / n, x1 = ax + dx * L * (j + 1) / n, z1 = az + dz * L * (j + 1) / n, g0 = lift(S, x0, z0, k), g1 = lift(S, x1, z1, k), e = k === 1 && j === 0 ? T_ * .6 : 0, e1 = k === 1 && j === n - 1 ? T_ * .6 : 0;
       const p = [[x0 - dx * e + dz * T_, z0 - dz * e - dx * T_], [x1 + dx * e1 + dz * T_, z1 + dz * e1 - dx * T_], [x1 + dx * e1 - dz * T_, z1 + dz * e1 + dx * T_], [x0 - dx * e - dz * T_, z0 - dz * e + dx * T_]];
       let low = 2; for (const c of p) low = Math.max(low, Math.max(g0, g1) - S.h(c[0], c[1]) + .5); for (const t of [.25, .5, .75]) for (const s of [-1, 1]) low = Math.max(low, Math.min(g0, g1) - S.h(x0 + (x1 - x0) * t + dz * T_ * s, z0 + (z1 - z0) * t - dx * T_ * s) + 1);
-      const q = (u, v, a, b) => Q.wall(p[u][0], p[u][1], p[v][0], p[v][1], a - low, b - low, a + h, b + h, (a + b) / 2, st, sd, 0, h);
+      const arch = spans((x0 + x1) / 2, (z0 + z1) / 2) ?? spans(x0, z0) ?? spans(x1, z1), lo = v => arch === undefined ? v - low : Math.max(v - low, arch); // over the little tunnel the wall rides on its vault
+      const q = (u, v, a, b) => Q.wall(p[u][0], p[u][1], p[v][0], p[v][1], lo(a), lo(b), a + h, b + h, (a + b) / 2, st, sd, 0, h);
       q(0, 1, g0, g1); q(2, 3, g1, g0); if (j === n - 1) q(1, 2, g1, g1); if (!j) q(3, 0, g0, g0);
       const Y = (i, g) => [p[i][0], g + h, p[i][1]], uv = [[0, 0], [1, 0], [1, 1]], tp = st === ST.fort ? ST.plain : st; Q.tri(Y(0, g0), Y(1, g1), Y(2, g1), tp, sd, uv); Q.tri(Y(0, g0), Y(2, g1), Y(3, g0), tp, sd, uv);
-      S.seg(x0, z0, x1, z1, T_, Math.max(g0, g1) + h);
+      S.seg(x0, z0, x1, z1, T_, Math.max(g0, g1) + h, arch);
       if (k === 1 && crenel(ax)) for (let t = .8; t < L / n; t += 1.9) { const x = x0 + dx * t, z = z0 + dz * t, y = g0 + (g1 - g0) * t / (L / n) + h, r = Math.atan2(dz, dx); for (const s of [-1, 1]) Q.box(x + dz * T_ * .75 * s, z - dx * T_ * .75 * s, 1.05, .42, r, y - .05, y + .95, ST.fort, sd); }
     }
     if (!k && byDrive((ax + bx) / 2, (az + bz) / 2)) continue;

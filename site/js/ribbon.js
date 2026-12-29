@@ -1,9 +1,11 @@
 // Platforms of streets and hill paths: whatever the slope of the hill, the way itself is level from side to side.
 // Each is a strip of ground cut into the terrain; where the cut leaves a step there is a low wall (tools/level.py gives the axes)
 const CELL = 10;
+// ways added by hand: the flight between the Plaza de la Merced and Mundo Nuevo, from wall to wall
+export const EXTRA = [{ w: 5.3, P: [[-48.8, -406.6, 14.5], [-47.0, -404.55, 14.6], [-32.7, -388.2, 20.75], [-30.9, -386.1, 21.05], [-28.3, -383.0, 21.25]] }];
 export class Ribbons {
   constructor(D, box) {
-    const { rn, rp } = D; this.box = box; this.list = []; this.cells = new Map(); if (!rn) return;
+    let { rn, rp } = D; this.box = box; this.list = []; this.cells = new Map(); if (!rn) return; rn = [...rn, ...EXTRA.flatMap(e => [e.P.length, e.w * 100])]; rp = [...rp, ...EXTRA.flatMap(e => e.P.flatMap(([x, z, y]) => [x * 16, z * 16, y * 32]))];
     for (let i = 0, p = 0; i < rn.length; i += 2) {
       const n = rn[i], w = rn[i + 1] / 100, P = []; for (let k = 0; k < n; k++, p += 3) P.push([rp[p] / 16, rp[p + 1] / 16, rp[p + 2] / 32]);
       const u = [], e = []; for (let k = 1; k < n; k++) { const a = P[k - 1], b = P[k], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; u.push([(b[0] - a[0]) / L, (b[1] - a[1]) / L, L]); }
