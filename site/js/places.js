@@ -28,4 +28,4 @@ export const PLACES = [
 ];
 // jasmine posies to find; h: height above whatever is there, some only a gull can reach
 export const POSIES = [[-492, 10], [-541, -238], [-353, -148.4, 21], [-255, -76], [-141, -455], [-88, -249], [60, -285], [386, -496], [465, -150], [298, 16], [130, 536, 8], [-5, 118], [-190, 158], [30, 10], [200, 210], [560, 215], [1240, 40], [-472, 154, 13.5], [-719, 65, 7], [-390, 103], [87, -112], [-60, 905, 49], [-686, -168], [330, -505]];
-export const ALOFT = new Set([2, 8, 9, 10, 17, 18, 21, 23]); // the ones only the gull can reach (checked by walking the grid from the nearest streets)
+export const ALOFT = new Set([2, 8, 9, 10, 17, 18, 21]); // the ones only the gull can reach (checked by walking the grid from the nearest streets)
