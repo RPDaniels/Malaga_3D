@@ -24,9 +24,14 @@ export function grows(x, z, k, c, y) {
   if (south(x, z)) return r < .76 ? [2, .5 + q * .45] : r < .83 ? [4, .7 + q * .3] : [0, .4 + q * .3];
   return r < .92 ? [2, .85 + q * .45] : [4, .8 + q * .4];
 }
-// true where the map has greenery, away from roads and paving
+// on the hills no trunk stands on a road, its pavement or a path: the nearest free ground within 5 m, or null
+export function offRoad(S, x, z) {
+  if (x < -125 || x > 720 || z > -100 || z < -850) return [x, z]; const bad = (u, v) => [[0, 0], [.6, 0], [-.6, 0], [0, .6], [0, -.6]].some(p => S.rib.h(u + p[0], v + p[1]) !== undefined || S.open.road(u + p[0], v + p[1])) || S.near(u, v, l => !l.tun && l.rank < 3).some(l => l.pts.some((q, i) => i && seg(u, v, l.pts[i - 1][0], l.pts[i - 1][1], q[0], q[1]) < 1.3)); if (!bad(x, z)) return [x, z];
+  for (let r = .5; r <= 5; r += .5) for (let i = 0; i < 16; i++) { const u = x + Math.cos(i * Math.PI / 8) * r, v = z + Math.sin(i * Math.PI / 8) * r; if (S.open(u, v) && !bad(u, v)) return [u, v]; } return null;
+}
+// true where the map has greenery, away from roads and paving; .road tells where the roadway is
 export function greenery(edge) {
-  const w = 1340, h = 1040, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(edge, 0, 0, w, h); const E = cx.getImageData(0, 0, w, h).data; return (x, z) => { const i = (Math.floor((z - BOX.z0) / (BOX.z1 - BOX.z0) * h) * w + Math.floor((x - BOX.x0) / (BOX.x1 - BOX.x0) * w)) * 4; return E[i + 1] > 150 && E[i] < 90; };
+  const w = 1340, h = 1040, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(edge, 0, 0, w, h); const E = cx.getImageData(0, 0, w, h).data; const at = (x, z) => (Math.floor((z - BOX.z0) / (BOX.z1 - BOX.z0) * h) * w + Math.floor((x - BOX.x0) / (BOX.x1 - BOX.x0) * w)) * 4, open = (x, z) => { const i = at(x, z); return E[i + 1] > 150 && E[i] < 90; }; open.road = (x, z) => E[at(x, z)] > 90; return open;
 }
 // the pines that the map leaves out
 export function pines(S) {
