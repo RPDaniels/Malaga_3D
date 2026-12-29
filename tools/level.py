@@ -161,6 +161,10 @@ if __name__=='__main__':
     dist,ind=nd.distance_transform_edt(~road,return_indices=True);dist*=ST;dy=(Y-F)[ind[0],ind[1]];reach=np.clip(np.abs(dy)*1.3,2,7);B=F+dy*(1-sm((dist-1)/reach));K=np.where(road,Y,np.where(dist<9,B,F))
     k=sm((Lv-.02)/.2);K=coarse+(K-coarse)*k;K=np.where(still,coarse,K)
     cover=(TS>300)&(TS<357)&(TD<10);K=np.where(cover,np.maximum(K,np.minimum(coarse,FL(TS)+7.5)),K);K=np.where((TS>=357)&(TS<404)&(TD<11),coarse,K)
+    # the square before the bent gate of the Alcazaba is one level, up to the walls; the ramp to the gate and the path to the north stand above it
+    gs,gt=(fx-18.4)*.66088-(fz+228.7)*.75049,-(fx-18.4)*.75049-(fz+228.7)*.66088;gd=cKDTree(np.concatenate([np.c_[l[1],l[2]] for l in ln])).query(np.c_[fx.ravel(),fz.ravel()],distance_upper_bound=5)[0].reshape(fx.shape)
+    sq=(gs>-54)&(gs<np.where(gt<25,-41.5,-45.5))&(gt>18.5)&(gt<31.5)&((gd>1.45)|(gs>-46.5)&(gt>20.6)&(gt<25));K=np.where(sq,36.0,K)
+    no=(gs>=-45.5)&(gs<-40)&(gt>=25)&(gt<31.5);q=np.concatenate([np.c_[l[1],l[2],l[4]] for l in prof if l[0]==1]);qt=-(q[:,0]-18.4)*.75049-(q[:,1]+228.7)*.66088;q=q[(qt>28.5)&(qt<40)];K[no]=q[cKDTree(q[:,:2]).query(np.c_[fx[no],fz[no]])[1],2];print('square before the gate',sq.sum(),'nodes')
     # cells worth cutting: near a street, wholly on land, and really changed
     T=A['landT'].reshape(-1,3);V=A['landV'].reshape(-1,3)/[16,64,16];P=V[T][:,:,[0,2]];mn=P.min(1);mx=P.max(1);full=np.all(np.abs(mx-mn-C)<1e-6,1)&np.all(np.abs((mn-[X0,Z0])/C-np.round((mn-[X0,Z0])/C))<1e-6,1);cid=(np.round((mn[:,1]-Z0)/C)*NX+np.round((mn[:,0]-X0)/C)).astype(int);cnt=np.bincount(cid[full],minlength=NX*NZ)
     near=(dist<9)&~still;ch=np.where(near,np.abs(K-coarse),0);cells=np.zeros((NZ,NX),bool)

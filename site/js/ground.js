@@ -1,4 +1,5 @@
 // Terrain, paving, bridges and road paint
+import { inGate } from './palacio.js';
 import { WILDGLSL } from './monte.js';
 import { T, U, lam, BOX } from './core.js';
 import { PITGLSL, TUNGLSL, inCut } from './pit.js';
@@ -65,7 +66,7 @@ function tiles(grp, mat, P, N, F) {
 // low stone walls where a level street or path is cut into the hill or stands out from it
 function copings(S, grp) {
   const bins = new Map(), W = .34; let n = 0;
-  S.rib.edges((x, z) => S.base(x, z), (ax, az, bx, bz, ya, yb, ga, gb, sx, sz, way) => {
+  S.rib.edges((x, z) => S.base(x, z), (ax, az, bx, bz, ya, yb, ga, gb, sx, sz, way) => { if (inGate((ax + bx) / 2, (az + bz) / 2)) return;
     const da = ga - ya, db = gb - yb, m = (da + db) / 2; if (Math.max(Math.abs(da), Math.abs(db)) < .015) return;
     const k = Math.floor((ax - BOX.x0) / 420) + 20 * Math.floor((az - BOX.z0) / 420); let B = bins.get(k); B || bins.set(k, B = [[], []]); const [p, q] = B, quad = (a, b, c, d, nx, ny, nz) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0) [b, d] = [d, b]; p.push(...a, ...b, ...c, ...a, ...c, ...d); for (let i = 0; i < 6; i++) q.push(nx, ny, nz); };
     if (Math.abs(m) < .3 || way) { if (!way) return; if (way && m > 0 && da > 0 && db > 0) { const o = S.rib.h((ax + bx) / 2 + sx * .06, (az + bz) / 2 + sz * .06); if (o !== undefined && o > (ya + yb) / 2 + .02) return; } for (const i of [-1, 1]) quad([ax, Math.min(ga, ya) - .25, az], [ax, Math.max(ga, ya), az], [bx, Math.max(gb, yb), bz], [bx, Math.min(gb, yb) - .25, bz], sx * i, 0, sz * i); return; }

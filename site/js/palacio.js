@@ -35,6 +35,8 @@ function arcade(K, x, z, w, ry, y) {
 function orange(K, x, y, z, k) { K.cyl(x, y, z, .06, .045, 1.5 * k, '#6b5138', 6); for (let i = 0; i < 5; i++) { const a = i * 2.4; K.geo(new T.IcosahedronGeometry(.52 * k, LITE ? 0 : 1), ['#3c5a26', '#46682c', '#34501f'][i % 3], 0, x + Math.cos(a) * .32 * k, y + (1.65 + .22 * (i % 3)) * k, z + Math.sin(a) * .32 * k, a); } for (let i = 0; i < 9; i++) { const a = i * 2.1; K.ball(x + Math.cos(a) * .72 * k, y + (1.5 + .13 * (i % 5)) * k, z + Math.sin(a) * .72 * k, .06, '#d9791e', 0, 6); } }
 const pot = (K, x, y, z) => { K.cyl(x, y, z, .16, .24, .36, '#a9583a', 10); K.geo(new T.IcosahedronGeometry(.34, LITE ? 0 : 1), GREEN, 0, x, y + .62, z); };
 
+// inside the bent gate the floor goes from wall to wall and needs no low walls
+export const inGate = (x, z) => { const u = x - O[0], v = z - O[1], s = u * A[0] + v * A[1], t = u * A[1] - v * A[0]; return s > -45.3 && s < -37 && t > 16.9 && t < 26.2; };
 export function palace(scene, S, Q) {
   const K = new Kit(), Y = 48.05, E = Y + 4.1; // floor of the courts and eaves
   const main = [[0, 14, 0, 26], [14, 34, 0, 29], [34, 45, 0, 17]], PA = [5, 13, 8, 18], PB = [18, 28, 8, 21], PC = [33, 39, 4, 11], gal = [[5, 13, 6, 8], [5, 13, 18, 20], [18, 28, 6, 8], [18, 28, 21, 23]], pas = [[0, 5, 12, 14], [13, 18, 10, 12]];
@@ -67,6 +69,8 @@ export function palace(scene, S, Q) {
   for (const [R, y] of [[[[51, 57, 13, 26], [57, 61, 4, 23], [61, 67, 4, 21], [67, 78, 4, 10], [69, 75, -6, 4], [75, 81, -3, 4]], 56.2], [[[-16, -8, -6, 5], [-16, -12, 5, 9]], 50.4], [[[-8, 3, -14, -6]], 48.8], [[[-20, -14, -12, -6]], 46.2], [[[-50, -38, -14, -5]], 36.8]]) { roof(Q, R, [], y); walls(Q, R, y - 14, y, ST.fort, 703); for (const r of R) S.solid([quad(...r)], -50, y + .6, 1); }
   { // the gate of the Arcos de Granada: the way in turns twice under the tower
     const R = [[-45, -38, 13, 26]], P = [[-45, -41, 17, 20], [-44, -41, 20, 25], [-41, -38, 22, 25]], M = [[-45, -38, 13, 17], [-45, -44, 20, 26], [-41, -38, 17, 22], [-44, -38, 25, 26]], C = 43.4, y = 46.4; roof(Q, R, [], y); walls(Q, R, C, y, ST.fort, 703); walls(Q, M, 33, C, ST.fort, 703); for (const q of M) S.solid([quad(...q)], -50, y + .6, 1); for (const q of P) { S.solid([quad(...q)], C, y + .6, 1); K.box((q[0] + q[1]) / 2, C, -(q[2] + q[3]) / 2, q[1] - q[0], .1, q[3] - q[2], '#8a6a4c'); }
+    const slab = (s0, s1, t0, t1, s, t) => { const w = at(s, t), y = S.h(w[0], w[1]) + .02; K.box((s0 + s1) / 2, y - 3, -(t0 + t1) / 2, s1 - s0, 3, t1 - t0, '#c4b397'); return [[quad(s0, s1, t0, t1)], y]; }, F = []; // its floor, wall to wall
+    for (let i = 0; i < 6; i++) F.push(slab(-45 + i * .5, -44.5 + i * .5, 17, 20, -44.75 + i * .5, 18.6)); for (let i = 0; i < 10; i++) F.push(slab(-44, -41, 20 + i * .5, 20.5 + i * .5, -43.45, 20.25 + i * .5)); for (const [r, y] of F) S.solid(r, -50, y);
   }
   K.pop(); railing(K, S); scene.add(K.mesh(kitMat(.3, {}, .02)));
 }
