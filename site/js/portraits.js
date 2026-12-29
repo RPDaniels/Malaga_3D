@@ -6,19 +6,6 @@ import { T } from './core.js';
 // storeys: m wide window, n wide window with a low rail, w window, b french window with its balcony, L one long balcony, a attic
 // extras: br bays faced in brick (1 all), mi glazed bays and mf their storeys, fr frames (0 dark, 1 wood, 2 white), t the street's rules for shops
 const ROWS = {
-  // Larios
-  5733: [48, 15, '#d2d2bf', '#e6dcc6', 2, '#66756a', .95, 'nbba', { br: [4, 5, 6, 7, 8, 9, 10], fr: 2, t: 1 }],
-  5725: [36.6, 11, '#f0e3c6', '#e3d6bb', 2, '#6b4630', .9, 'mLba', { fr: 1, t: 1 }],
-  5459: [34.8, 11, '#efdfba', '#e2cdb6', 2, '#6d4a34', .9, 'nbba', { br: [4, 5, 6, 7, 8, 9, 10], mi: [3], fr: 2, t: 1 }],
-  5724: [24.4, 8, '#f0d9cb', '#cfc8ba', 2, '#6a4433', .95, 'mLba', { fr: 2, t: 1 }],
-  5429: [24.2, 7, '#eee1c4', '#e8dcc2', 1, '#2f4a3a', .95, 'nbb', { br: [0, 1, 2], mi: [6], fr: 2, t: 1 }],
-  5470: [23.4, 7, '#ecd4bd', '#e2d8c4', 1, '#cbbfa8', .85, 'nbb', { mi: [3], fr: 2, t: 1 }],
-  6856: [22.9, 7, '#f0dcae', '#efeade', 1, '#80705c', .9, 'bLba', { mi: [3, 4], fr: 2, t: 1 }],
-  5484: [21.5, 7, '#e9cf9c', '#d6cebf', 2, '#3f4445', .95, 'mLba', { br: [0, 1, 2, 3, 4], mi: [5, 6], fr: 2, t: 1 }],
-  6875: [20.3, 6, '#f1e6cf', '#e6dcc8', 2, '#5b4a3a', .8, 'nbba', { br: [1, 2, 3, 4], mi: [0, 5], fr: 2, t: 1 }],
-  5493: [18.9, 6, '#dad4d6', '#ece2cc', 1, '#cfc9bd', .9, 'bLbba', { fr: 1, t: 1 }],
-  5435: [17.4, 5, '#c2cbcd', '#e3d4b4', 1, '#6a4a34', .9, 'bLba', { mi: [2], fr: 2, t: 1 }],
-  5465: [11, 3, '#ecd8b4', '#e2d8c4', 2, '#6b5038', .9, 'nbba', { fr: 2, t: 1 }],
   // plaza de la Merced
   6505: [33.3, 11, '#f1ebdc', '#dcd6c8', 1, 0, 0, 'Lbb', { mi: [1, 9], fr: 2, t: 3 }],
   7645: [24.4, 7, '#efe4c4', '#e6dcc0', 1, 0, 0, 'wLbbbb', { fr: 1, t: 3 }],

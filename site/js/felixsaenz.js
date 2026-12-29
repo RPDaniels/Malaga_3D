@@ -38,7 +38,7 @@ Object.assign(DRAW, {
 const FL = { p: (u, y, d) => [u, y, d], a: () => 0, st: 99 }, RD = R => ({ R, p: (u, y, d) => [(R + d) * sin(u / R), y, (R + d) * cos(u / R)], a: u => u / R, st: R * (LITE ? .2 : .1) });
 const emit = (K, t, col, em = 0, n) => { if (!t.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(t, 3)); if (n) g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); else g.computeVertexNormals(); K.geo(g, col, em); };
 const quad = (t, a, b, c, d) => t.push(...a, ...b, ...c, ...a, ...c, ...d);
-const steps = (M, a, b) => { const n = max(1, Math.ceil((b - a) / M.st - 1e-6)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
+const steps = (M, a, b) => { if (M.cut) return [a, ...M.cut.filter(u => u > a + 1e-4 && u < b - 1e-4), b]; const n = max(1, Math.ceil((b - a) / M.st - 1e-6)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
 const bulge = (h, u) => (h.r || 0) * sqrt(max(0, 1 - ((u - h.u) / (h.w / 2)) ** 2)), top = (h, u) => h.y1 + bulge(h, u), bot = (h, u) => h.oval ? h.y1 - bulge(h, u) : h.y0;
 // a wall with openings {u, w, y0, y1, r}: r is the rise of the arch over y1, oval makes a bull's eye round y1
 const wall = (K, M, u0, u1, y0, y1, H, col, { dep = .28, gl = 1, rev = col, em = 0 } = {}) => { const cut = new Set(steps(M, u0, u1)); for (const h of H) { const n = h.r ? (LITE ? 5 : 9) : 0; cut.add(h.u - h.w / 2).add(h.u + h.w / 2); for (let i = 1; i < n; i++) cut.add(h.u - h.w / 2 * cos(PI * i / n)); }
@@ -152,3 +152,4 @@ export const felixsaenz = { felixsaenz(K, S, h) {
   const r0 = ring(-.1, 1), r1 = ring(2.6, 1).map((p, i, a) => i === 6 ? W.at(W.L - 1.9, -2.6) : i === 7 ? S_.at(1.7, -2.6) : p), t = [], Y0 = y + YR - .04, Y3 = y + YR + 2; r0.forEach((p, i) => { const j = (i + 1) % r0.length, q = r0[j]; quad(t, [p[0], Y0, p[1]], [q[0], Y0, q[1]], [r1[j][0], Y3, r1[j][1]], [r1[i][0], Y3, r1[i][1]]); }); emit(K, t, ZN); K.prism(r1, Y3 - .3, Y3, '#7d858d'); K.prism([[-694, -10.5], [-692, -2.5], [-686, -6.6], [-687.5, -12.4]], Y3, Y3 + .5, '#6a7178'); for (const f of [N, S_]) for (let u = 9; u < f.L - 6; u += 4.4) { const p = f.at(u, -1.2); K.push(p[0], y + YR + .75, p[1], f.r); lean(K, 0, 0, -.9, () => { K.box(0, 0, 0, .9, 1, .1, '#dfe3e6'); K.box(0, .08, .05, .76, .84, .03, '#ffffff', 0, glass(u, 3)); }); K.pop(); }
   S.solid([r1], y + YR, Y3, 3); for (const c of [C1, C2]) S.solid([Array.from({ length: 12 }, (_, i) => [c.c[0] + 3.1 * sin(i * PI / 6), c.c[1] + 3.1 * cos(i * PI / 6)])], y + 8, y + 23.4, 3);
 } };
+export { wall, rim, run, bar_, on, bx, art, sash, SEC, scroll, emit };
