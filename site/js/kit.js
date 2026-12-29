@@ -45,9 +45,9 @@ export class Kit {
   }
 }
 // stone / paint with weathering. aE: 0 floodlit stone, >0 glows by itself at night, <0 not lit
-export const kitMat = (flood = .5, o = {}) => lam({ vertexColors: true, side: T.DoubleSide, ...o }, {
-  key: 'kit' + flood, vp: 'attribute float aE;varying float vE;varying vec3 vW;varying vec3 vN0;', v: 'vE=aE;vW=(modelMatrix*vec4(transformed,1.)).xyz;vN0=normal;',
+export const kitMat = (flood = .5, o = {}, joint = .13) => lam({ vertexColors: true, side: T.DoubleSide, ...o }, {
+  key: 'kit' + flood + (joint === .13 ? '' : 'j' + joint), vp: 'attribute float aE;varying float vE;varying vec3 vW;varying vec3 vN0;', v: 'vE=aE;vW=(modelMatrix*vec4(transformed,1.)).xyz;vN0=normal;',
   fp: 'varying float vE;varying vec3 vW;varying vec3 vN0;', f: `{vec3 a=abs(vN0);vec2 p=a.y>.6?vW.xz:a.x>a.z?vW.zy:vW.xy;float n=texture2D(uNoise,p*.045).r,m=texture2D(uNoise,p*.4).a;float w=max(length(dFdx(p)),length(dFdy(p)));
-  diffuseColor.rgb*=.80+.28*n+.14*(m-.5);if(a.y<.6){float r=fract(p.y/.62);diffuseColor.rgb*=1.-.13*(1.-smoothstep(.03,.03+w,r))*clamp(1.-w*3.,0.,1.);}
+  diffuseColor.rgb*=.80+.28*n+.14*(m-.5);if(a.y<.6){float r=fract(p.y/.62);diffuseColor.rgb*=1.-${joint.toFixed(2)}*(1.-smoothstep(.03,.03+w,r))*clamp(1.-w*3.,0.,1.);}
   vec3 lt=texture2D(uLight,lightUV(vW.xz)).rgb;totalEmissiveRadiance+=diffuseColor.rgb*uNight*(vE>0.?vec3(vE):vE<0.?vec3(0.):vec3(1.,.64,.32)*(${flood.toFixed(2)}*(.55+.45*n)+lt.g*.3));}`
 });
