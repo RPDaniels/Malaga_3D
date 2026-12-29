@@ -19,6 +19,7 @@ import { statues, PLAQUES, BASINS } from './statues.js';
 import { SIGNS } from './monuments.js';
 import { PLAZA_SIGNS } from './plaza.js';
 import { SAGASTA_SIGNS } from './sagasta.js';
+import { FELIX_SIGNS } from './felixsaenz.js';
 import { Kit, kitMat } from './kit.js';
 import { gull } from './gull.js';
 import { Traffic, boats, flock, props } from './life.js';
@@ -185,7 +186,7 @@ const read = new Set(); let slow = 0, sName = ''; function world(dt) {
     const n = lowEnough ? S.street(G.x, G.z, G.y) : ''; if (n !== sName) { sName = n; if (n) $('sign').textContent = n; show('sign', !!n); }
     for (const p of PLACES) if (!found.has(p.id) && Math.hypot(p.x - G.x, p.z - G.z) < p.r * (G.mode === 'fly' ? 1.4 : 1) && G.y < 130) { found.add(p.id); store.set('places', [...found]); card(p); score(); snd.chime(); if (found.size === PLACES.length) setTimeout(() => toast('Ya conoces todos los lugares. Málaga es tuya.', 6000), 11500); break; }
   }
-  if (slow % 20 === 0 && G.mode === 'walk') for (const p of [...PLAQUES, ...SIGNS, ...PLAZA_SIGNS, ...TUNNEL_SIGNS, ...OCON_SIGNS, ...SAGASTA_SIGNS]) if (!read.has(p) && Math.hypot(p[0] - G.x, p[1] - G.z) < p[2] && !shown('card')) { read.add(p); card({ n: p[3], t: p[4] }); break; }
+  if (slow % 20 === 0 && G.mode === 'walk') for (const p of [...PLAQUES, ...SIGNS, ...PLAZA_SIGNS, ...TUNNEL_SIGNS, ...OCON_SIGNS, ...SAGASTA_SIGNS, ...FELIX_SIGNS]) if (!read.has(p) && Math.hypot(p[0] - G.x, p[1] - G.z) < p[2] && !shown('card')) { read.add(p); card({ n: p[3], t: p[4] }); break; }
   PO.forEach((o, i) => { if (!o.visible) return; o.children[0].rotation.y = G.t * 1.2 + i; o.children[0].position.y = Math.sin(G.t * 1.6 + i) * .12; if (Math.hypot(o.position.x - G.x, o.position.y - G.y - .8, o.position.z - G.z) < (G.mode === 'fly' ? 4.5 : 2)) { o.visible = false; posy.add(i); store.set('posies', [...posy]); score(); snd.chime(); if (posy.size === POSIES.length) { toast('Las tienes todas. Qué bien huele el jazmín.'); setTimeout(() => openFin(1), 1600); } else { toast('Una biznaga de jazmín'); if (POSIES.length - posy.size < 3) finImg(); } } });
 }
 // ---------- drawing, with quality that adapts to the machine
