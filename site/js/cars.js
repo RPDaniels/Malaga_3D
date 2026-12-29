@@ -80,3 +80,8 @@ export function vehicles(scene, n, nBus, rider) {
   const g = new T.PlaneGeometry(4.6, 11); g.rotateX(-Math.PI / 2); g.translate(0, .06, 7.4); const pool = new T.InstancedMesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { uNight: U.uNight }, vertexShader: 'varying vec2 u;uniform float uNight;void main(){u=uv;gl_Position=uNight>.05?projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.):vec4(2.,2.,2.,1.);}', fragmentShader: 'varying vec2 u;uniform float uNight;void main(){float w=abs(u.x-.5)*2.,a=smoothstep(0.,.12,u.y)*smoothstep(1.,.25,u.y);a*=smoothstep(1.,.15,w/(.45+.55*u.y));gl_FragColor=vec4(vec3(1.,.86,.62)*a*.15*uNight,1.);}' }), slots.length); pool.frustumCulled = false; scene.add(pool);
   return { slots, meshes, pool };
 }
+// vehicles that stay where they are: [x, y, z, heading, paint, pitch]
+export function parked(scene, kind, L) {
+  const k = new CarKit(); MAKE[kind](k); const g = k.geometry(), o = new T.InstancedMesh(g, paint(), L.length), m = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion(), one = new T.Vector3(1, 1, 1), p = new T.Vector3(); g.setAttribute('aD', new T.InstancedBufferAttribute(new Float32Array(L.length), 1));
+  L.forEach(([x, y, z, a, c, t], i) => { o.setMatrixAt(i, m.compose(p.set(x, y, z), q.setFromEuler(e.set(t || 0, a, 0, 'YXZ')), one)); o.setColorAt(i, _c.set(c)); }); o.castShadow = o.receiveShadow = true; o.computeBoundingSphere(); const B = o.boundingSphere; o.onBeforeRender = (r, s, cam) => { o.count = cam.position.distanceTo(B.center) < 620 ? L.length : 0; }; scene.add(o); return o;
+}

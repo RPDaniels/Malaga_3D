@@ -27,6 +27,7 @@ export const PLACES = [
   { id: 'victoria', s: 'La Victoria', n: 'Santuario de la Victoria', x: 243, z: -1105.5, a: 2.64, r: 26, t: 'La basílica de la patrona de Málaga, donde acamparon los Reyes Católicos durante el asedio de 1487. Guarda un camarín barroco y, debajo, el panteón de los condes de Buenavista.' },
   { id: 'lariosc', s: 'Larios Centro', n: 'Centro comercial Larios', x: -1462, z: 484, r: 34, t: 'Abrió en 1996 junto a la plaza de la Solidaridad. Las ondas blancas recorren toda la fachada, y encima hay viviendas y un hotel.' },
   { id: 'vialia', s: 'Vialia', n: 'Vialia y estación María Zambrano', x: -1374, z: 756, r: 40, t: 'La estación donde llega el AVE desde 2007, con el centro comercial dentro. Lleva el nombre de la filósofa de Vélez-Málaga. Los dos pabellones de los lados son de la estación antigua.' },
+  { id: 'autobuses', s: 'Autobuses', n: 'Estación de autobuses', x: -1620.5, z: 642.6, a: .54, r: 32, t: 'La proyectó José Seguí a mediados de los años ochenta: arcos de ladrillo abajo, y arriba dos torres blancas y grandes triángulos de cristal. Cruza el vestíbulo y saldrás a los andenes.' },
 ];
 // jasmine posies to find; h: height above whatever is there, some only a gull can reach
 export const POSIES = [[-492, 10], [-541, -238], [-353, -148.4, 21], [-255, -76], [-141, -455], [-88, -249], [60, -285], [386, -496], [465, -150], [298, 16], [130, 536, 8], [-5, 118], [-190, 158], [30, 10], [200, 210], [560, 215], [1240, 40], [-472, 154, 13.5], [-719, 65, 7], [-390, 103], [87, -112], [-60, 905, 49], [-686, -168], [330, -505]];
