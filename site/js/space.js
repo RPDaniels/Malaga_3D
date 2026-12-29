@@ -3,10 +3,11 @@ import { BOX } from './core.js';
 import { PIT, inPit, drop, tunnel, inCut, TUN, NEW, pom, POM, ger, lift, far } from './pit.js';
 import { Ribbons } from './ribbon.js';
 import { levelStation } from './solar.js';
+import { levelAvenue } from './avenida.js';
 import { layCallao, replaced, PATHS } from './callao.js';
 const G = 20;
 export class Space {
-  constructor(D, water) { this.D = D; this.H = D.H; [, , , , this.C, this.NX, this.NZ] = D.box; this.cells = new Map(); this.refine(D); this.raise(D); levelStation(this, D); this.rib = new Ribbons(D); layCallao(this); this.water = water; this.streets(); }
+  constructor(D, water) { this.D = D; this.H = D.H; [, , , , this.C, this.NX, this.NZ] = D.box; this.cells = new Map(); this.refine(D); this.raise(D); levelStation(this, D); levelAvenue(this, D); this.rib = new Ribbons(D); layCallao(this); this.water = water; this.streets(); }
   // near the streets of the hills a cell of the grid is cut into 5 x 5 (tools/level.py), so that the roadway is level from side to side
   refine(D) {
     const N = 5, R = N + 1, n = this.NX, C = this.C, { fi, fh, landV: V, landT: Q } = D; if (!fi) return; const ix = this.fi = new Int32Array(D.H.length).fill(-1), F = this.fh = new Float32Array(fh.length), id = new Map(), v = Array.from(V), t = [], W = (this.NX - 1) * N + 1;
