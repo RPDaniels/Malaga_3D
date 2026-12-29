@@ -2,6 +2,7 @@
 // The bay layout is worked out here with the same whole-number arithmetic as the façade shader in city.js, so both agree.
 // Modelled on street photographs of Larios, Constitución, Granada, Strachan, Alcazabilla and la Merced.
 import { T, U, lam, patch, Buf, LITE } from './core.js';
+import { byWall } from './merced.js';
 import { Kit } from './kit.js';
 import { assign, look, variant, murals, Signs, OPEN, CW, CH, COLS } from './shops.js';
 import { POR, LOOKS, OPENING, storey } from './portraits.js';
@@ -140,10 +141,10 @@ export class Dressing {
       if (s.low) continue; // under a deck: nothing stands outside
       const g = (t, u, o, r, ...z) => { const x = X + dx * u + nx * o, e = Z + dz * u + nz * o, h = S.h(x, e); if (S.top(x, e) > h + .3) return false; this.put(t, x, h, e, nx, nz, 1, 1, 1, ...z); S.circle(x, e, r, -50, h + 1.2); return true; };
       if (K === 3 && sd > 1.8) { g('rack', -wd * .36, .62, .3); if (wd > 3.6) g('rack', wd * .38, .62, .3); } if ((K === 1 || K === 2 || K === 4) && sd > 2.2 && q > .3) g('menu', -wd * .42, .85, .3); if (K > 5 && q < .3) this.plant(S, X - dx * wd / 2 + nx * .5, Z - dz * wd / 2 + nz * .5, nx, nz, Math.floor(q * 9), wood);
-      if ((K === 1 || K === 2 || K === 4) && s.ped && sd > (s.th === 1 ? 6 : 3.7)) { const c = CLOTH[Math.floor(fr(q * 31) * CLOTH.length)], col = fr(q * 7) < .6 ? '#f3efe4' : c; for (const o of sd > 7.5 ? [3, 6] : [3]) { let free = true; const x = X + nx * o, e = Z + nz * o; for (const [a, b] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (S.top(x + a, e + b) > S.h(x, e) + .7) free = false; if (free && (o < 4 || o < sd - 2)) { this.put('terrace', x, S.h(x, e), e, nx, nz, 1, 1, 1, col); (S.tables ||= []).push([x, e]); S.circle(x, e, .95, -50, S.h(x, e) + .8); } } }
+      if ((K === 1 || K === 2 || K === 4) && s.ped && sd > (s.th === 1 ? 6 : 3.7)) { const c = CLOTH[Math.floor(fr(q * 31) * CLOTH.length)], col = fr(q * 7) < .6 ? '#f3efe4' : c; for (const o of sd > 7.5 ? [3, 6] : [3]) { const x = X + nx * o, e = Z + nz * o; let free = !byWall(x, e, 1.2); for (const [a, b] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (S.top(x + a, e + b) > S.h(x, e) + .7) free = false; if (free && (o < 4 || o < sd - 2)) { this.put('terrace', x, S.h(x, e), e, nx, nz, 1, 1, 1, col); (S.tables ||= []).push([x, e]); S.circle(x, e, .95, -50, S.h(x, e) + .8); } } }
     } this.real = n;
   }
-  plant(S, x, z, nx, nz, k, col) { const h = S.h(x, z); if (S.top(x, z) > h + .3) return; k % 2 ? this.put('pot', x, h, z, nx, nz, 1, 1, 1, ['#d8a316', '#c22535', '#ece4dc'][k % 3]) : this.put('bush', x, h, z, nx, nz, 1, 1, 1, col); S.circle(x, z, .27, -50, h + .9); }
+  plant(S, x, z, nx, nz, k, col) { const h = S.h(x, z); if (S.top(x, z) > h + .3 || byWall(x, z, .4)) return; k % 2 ? this.put('pot', x, h, z, nx, nz, 1, 1, 1, ['#d8a316', '#c22535', '#ece4dc'][k % 3]) : this.put('bush', x, h, z, nx, nz, 1, 1, 1, col); S.circle(x, z, .27, -50, h + .9); }
   finish(scene, ren, rooms, touch) {
     this.sg = new Signs(touch); this.sg.shops = this.shops; this.sg.init(ren); const sg = { value: this.sg.t }, vp = 'attribute float aE;attribute vec3 iP,iC;attribute vec2 iN;attribute vec3 iT;attribute float iX;attribute vec2 aR;uniform vec3 uEye;uniform float uDet;varying vec3 vW,vL;flat varying vec4 vC,vK;flat varying vec2 vM;';
     const pos = 'vL=transformed;{vec3 q=transformed*iT;transformed=vec3(iN.y*q.x+iN.x*q.z,q.y,-iN.x*q.x+iN.y*q.z);float de=distance(uEye.xz,iP.xz)/uDet;transformed=de>=aR.x&&de<aR.y?transformed+iP:iP;}vW=transformed;vC=vec4(iC,iX);vK=vec4(aE,iT.xy,0.);vM=iN;';
