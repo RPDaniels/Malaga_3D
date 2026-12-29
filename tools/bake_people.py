@@ -183,6 +183,7 @@ def make(c, S):
     XX = {k: np.einsum('nb,bij,nj->ni', vw, R, vp) + vw @ t for k, vp, vw, *_ in parts}; eye = XX['eye'].mean(0); pos = {}
     if 'shorts' in c: c = {**c, 'hem': (J['shin.L'][1] - eye[1]) * 10 + c['shorts']}
     if not full and not c.get('famous'): extras(c, parts, XX, eye, J)
+    for k, f in c.get('warp', {}).items(): XX[k] = eye + f((XX[k] - eye) * 10, {n: (x - eye) * 10 for n, x in XX.items()}) / 10  # reshape a piece in space, in centimetres from between the eyes
     if 'hem' in c: XX['outfit'][:, 1] = np.maximum(XX['outfit'][:, 1], eye[1] + c['hem'] / 10)
     # cut and paint work in centimetres from between the eyes, for cuts and paint
     for k, vp, vw, tv, tu, uv in parts:
