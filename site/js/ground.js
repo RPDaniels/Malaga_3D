@@ -5,7 +5,7 @@ const GL = /* glsl */`
 uniform sampler2D uCls,uEdge;varying vec3 vW;
 float ln(float x,float s,float w,float a){float f=abs(fract(x/s+.5)-.5)*s;return (1.-smoothstep(w,w+a,f))*clamp(1.6-a/s*3.,0.,1.);}
 `;
-export function groundMaterial(whole) {
+export function groundMaterial(whole, use) {
   return lam({}, {
     vp: 'varying vec3 vW;', v: 'vW=(modelMatrix*vec4(transformed,1.)).xyz;', fp: GL,
     f: /* glsl */`{
@@ -37,8 +37,8 @@ export function groundMaterial(whole) {
       float band=min(abs(fract(an/.3927+.5)-.5)*.3927*r,abs(r-12.6));float gb=(1.-smoothstep(.42,.42+aw,band))*step(9.,r);gb=max(gb,1.-smoothstep(.4,.4+aw,abs(r-30.)));mar=mix(br,vec3(.56,.55,.52)*(.9+.16*n1),gb);}
     // a slope is never pavement: a bank is earth and scrub, and where the ground is cut to level a street it is a wall of rough stone
     vec3 gn=normalize(cross(dFdx(vW),dFdy(vW)));float gy=abs(gn.y),sy=abs((vec4(normalize(vNormal),0.)*viewMatrix).y),bank=(1.-smoothstep(.90,.95,sy))*step(1.,vW.y),cut=(1.-smoothstep(.58,.66,mix(sy,gy,.3)))*step(1.,vW.y);
-    vec3 flat_=mix(mix(pav,san,c.x*o.y),mix(con,dry,c.x),c.y);vec3 col=mix(flat_,mix(dry,gr,.35),bank);col=mix(col,gr,cv.g);col=mix(col,ear,cv.b);col=mix(col,mar,cv.a);
-    if(cut>0.){vec2 wq=vec2(abs(gn.x)>abs(gn.z)?p.y:p.x,vW.y);float rw=floor(wq.y/.34);vec2 bq=vec2(wq.x/.62+mod(rw,2.)*.5+h21(vec2(rw,7.))*.3,wq.y/.34);vec2 bf=abs(fract(bq)-.5);float jt=max(smoothstep(.44,.49,bf.x),smoothstep(.40,.48,bf.y))*fine;vec3 sto=mix(vec3(.56,.47,.35),vec3(.47,.38,.28),h21(floor(bq))*fine+(1.-fine)*.5)*(.8+.3*n1+.16*(n3-.5)*fine)*(1.-jt*.32);col=mix(col,sto,cut);}
+    ${use ? 'bank=0.;' : ''}vec3 flat_=mix(mix(pav,san,c.x*o.y),mix(con,dry,c.x),c.y);${use === 'way' ? 'float stp=1.-smoothstep(.945,.96,gy);if(stp>0.){float r=fract(vW.y/.16),q=clamp(.02/max(fwidth(vW.y/.16),.001),0.,1.);flat_=mix(flat_,vec3(.62,.555,.455)*(.86+.2*n1),stp*.7);float ln_=mix(.86,1.-.42*smoothstep(.62,.72,r)*(1.-smoothstep(.97,1.,r)),q);flat_*=mix(1.,ln_,stp);ear*=mix(1.,ln_,stp);}' : ''}vec3 col=mix(flat_,mix(dry,gr,.35),bank);col=mix(col,gr,cv.g);col=mix(col,ear,cv.b);col=mix(col,mar,cv.a);
+    ${use === 'stone' ? 'cut=1.;' : use === 'way' ? 'cut=0.;' : ''}if(cut>0.&&gn.y>.7&&${use === 'stone'}){col=vec3(.60,.52,.41)*(.84+.24*n1+.14*(n3-.5)*fine);}else if(cut>0.){vec2 wq=vec2(abs(gn.x)>abs(gn.z)?p.y:p.x,vW.y);float rw=floor(wq.y/.34);vec2 bq=vec2(wq.x/.62+mod(rw,2.)*.5+h21(vec2(rw,7.))*.3,wq.y/.34);vec2 bf=abs(fract(bq)-.5);float jt=max(smoothstep(.44,.49,bf.x),smoothstep(.40,.48,bf.y))*fine;vec3 sto=mix(vec3(.56,.47,.35),vec3(.47,.38,.28),h21(floor(bq))*fine+(1.-fine)*.5)*(.8+.3*n1+.16*(n3-.5)*fine)*(1.-jt*.32);col=mix(col,sto,cut);}
     // roadway: a gutter, a straight granite edge
     asp*=1.-.22*(1.-smoothstep(.28,.28+aw,dr))*clamp(1.6-a*1.5,0.,1.);col=mix(col,vec3(.60,.575,.53)*(.86+.2*n1),(1.-smoothstep(.30,.30+aw,-dr))*clamp(1.5-a*.9,0.,1.));col=mix(col,asp,cv.r);
     col*=mix(.42,1.,lt.r);
@@ -57,25 +57,49 @@ function lanes(M, S, l) {
   for (let s = 5; s < l.len - 5; s += 2) if (!off(s)) { for (const t of [-.13, .13]) put(s, t, 1.02, .055); for (const q of X) for (const t of [-q, q]) if (Math.floor(s / 2) % 2) put(s, t, .7, .1); } for (let s = 6; s < l.len - 6; s += 7) if (!off(s)) for (const q of D) for (const t of [-q, q]) put(s, t, 1.5, .06);
   return out;
 }
+function tiles(grp, mat, P, N, F) {
+  const pa = new T.Float32BufferAttribute(P, 3), na = new T.Float32BufferAttribute(N, 3), bins = new Map(); for (let i = 0; i < F.length; i += 3) { const a = F[i] * 3, k = Math.floor((P[a] - BOX.x0) / 420) + 20 * Math.floor((P[a + 2] - BOX.z0) / 420); let B = bins.get(k); B || bins.set(k, B = []); B.push(F[i], F[i + 1], F[i + 2]); }
+  for (const B of bins.values()) { const g = new T.BufferGeometry(), b = new T.Box3(), q = new T.Vector3(); g.setAttribute('position', pa); g.setAttribute('normal', na); g.setIndex(new T.BufferAttribute(new Uint32Array(B), 1)); for (const i of B) b.expandByPoint(q.fromArray(P, i * 3)); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new T.Sphere()); const o = new T.Mesh(g, mat); o.receiveShadow = o.castShadow = true; grp.add(o); }
+}
+// low stone walls where a level street or path is cut into the hill or stands out from it
+function copings(S, grp) {
+  const bins = new Map(), W = .34; let n = 0;
+  S.rib.edges((x, z) => S.base(x, z), (ax, az, bx, bz, ya, yb, ga, gb, sx, sz, way) => {
+    const da = ga - ya, db = gb - yb, m = (da + db) / 2; if (Math.max(Math.abs(da), Math.abs(db)) < .015) return;
+    const k = Math.floor((ax - BOX.x0) / 420) + 20 * Math.floor((az - BOX.z0) / 420); let B = bins.get(k); B || bins.set(k, B = [[], []]); const [p, q] = B, quad = (a, b, c, d, nx, ny, nz) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0) [b, d] = [d, b]; p.push(...a, ...b, ...c, ...a, ...c, ...d); for (let i = 0; i < 6; i++) q.push(nx, ny, nz); };
+    if (Math.abs(m) < .3 || way) { if (!way) return; if (way && m > 0 && da > 0 && db > 0) { const o = S.rib.h((ax + bx) / 2 + sx * .06, (az + bz) / 2 + sz * .06); if (o !== undefined && o > (ya + yb) / 2 + .02) return; } for (const i of [-1, 1]) quad([ax, Math.min(ga, ya) - .25, az], [ax, Math.max(ga, ya), az], [bx, Math.max(gb, yb), bz], [bx, Math.min(gb, yb) - .25, bz], sx * i, 0, sz * i); return; }
+    // the wall stands outside the way, so that the whole of it can be walked
+    const tall = true, cap = m > 0 ? .1 : .14, ta = Math.max(ga, ya) + (tall ? cap : .015), tb = Math.max(gb, yb) + (tall ? cap : .015), la = Math.min(ga, ya) - .3, lb = Math.min(gb, yb) - .3, w = tall ? W : .1, cx = ax + sx * w, cz = az + sz * w, dx = bx + sx * w, dz = bz + sz * w;
+    quad([ax, la, az], [ax, ta, az], [bx, tb, bz], [bx, lb, bz], -sx, 0, -sz); quad([ax, ta, az], [cx, ta, cz], [dx, tb, dz], [bx, tb, bz], 0, 1, 0); quad([cx, ta, cz], [cx, la - .3, cz], [dx, lb - .3, dz], [dx, tb, dz], sx, 0, sz);
+    const e = Math.hypot(bx - ax, bz - az) || 1; if (tall) { quad([ax, la, az], [cx, la, cz], [cx, ta, cz], [ax, ta, az], (ax - bx) / e, 0, (az - bz) / e); quad([bx, lb, bz], [bx, tb, bz], [dx, tb, dz], [dx, lb, dz], (bx - ax) / e, 0, (bz - az) / e); n++; (S.murets ||= []).push([ax + sx * w / 2, az + sz * w / 2, bx + sx * w / 2, bz + sz * w / 2, Math.max(ta, tb), Math.min(la, lb)]); if (Math.abs(m) > .62) { const o = w / 2; S.seg(ax + sx * o, az + sz * o, bx + sx * o, bz + sz * o, o, Math.max(ta, tb), Math.min(la, lb)); } }
+  });
+  for (const [ax, az, bx, bz, ga, gb, ya, yb] of S.rib.gaps || []) { const k = Math.floor((ax - BOX.x0) / 420) + 20 * Math.floor((az - BOX.z0) / 420); let B = bins.get(k); B || bins.set(k, B = [[], []]); const L = Math.hypot(bx - ax, bz - az), nx = (bz - az) / L, nz = (ax - bx) / L, a = [ax, Math.min(ga, ya) - .03, az], b = [ax, Math.max(ga, ya), az], c = [bx, Math.max(gb, yb), bz], d = [bx, Math.min(gb, yb) - .03, bz]; B[0].push(...a, ...b, ...c, ...a, ...c, ...d, ...a, ...c, ...b, ...a, ...d, ...c); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) B[1].push(nx * s, 0, nz * s); }
+  const mat = groundMaterial(false, 'stone'); for (const [p, q] of bins.values()) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(q, 3)); const o = new T.Mesh(g, mat); o.receiveShadow = true; o.castShadow = true; grp.add(o); } S.muretes = n;
+}
 export function buildGround(D, S, quads) {
   const mat = groundMaterial(), grp = new T.Group();
   for (const n of ['land', 'bed', 'deck']) {
     const v = D[n + 'V'], p = new Float32Array(v.length); for (let i = 0; i < v.length; i += 3) { p[i] = v[i] / 16; p[i + 1] = v[i + 1] / 64; p[i + 2] = v[i + 2] / 16; }
     // split into tiles so that what is behind the camera is not drawn
-    const t = D[n + 'T'], bins = new Map(), nor = new Float32Array(p.length);
+    let t = D[n + 'T'], P = p, nor = new Float32Array(p.length); const bins = new Map();
     for (let i = 0; i < t.length; i += 3) {
       const a = t[i] * 3, b = t[i + 1] * 3, c = t[i + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const q of [a, b, c]) { nor[q] += nx; nor[q + 1] += ny; nor[q + 2] += nz; }
-      const pit = p[a] > -125 && p[a] < -40 && p[a + 2] > -305 && p[a + 2] < -200 || p[a] > -660 && p[a] < -610 && p[a + 2] > 120 && p[a + 2] < 160 || p[a] > -110 && p[a] < 0 && p[a + 2] > -430 && p[a + 2] < -340 || p[a] > 215 && p[a] < 300 && p[a + 2] > -275 && p[a + 2] < -222, k = pit ? 9999 : Math.floor((p[a] - BOX.x0) / 420) + 20 * Math.floor((p[a + 2] - BOX.z0) / 420); let B = bins.get(k); B || bins.set(k, B = []); B.push(t[i], t[i + 1], t[i + 2]);
     }
-    const pa = new T.BufferAttribute(p, 3), na = new T.BufferAttribute(nor, 3); for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
+    for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
+    if (n === 'land') { let way; [P, nor, t, way, S.rib.gaps] = S.rib.cut(p, nor, t); if (way) tiles(grp, groundMaterial(false, 'way'), ...way); P = Float32Array.from(P); nor = Float32Array.from(nor); }
+    for (let i = 0; i < t.length; i += 3) {
+      const a = t[i] * 3, pit = P[a] > -125 && P[a] < -40 && P[a + 2] > -305 && P[a + 2] < -200 || P[a] > -660 && P[a] < -610 && P[a + 2] > 120 && P[a + 2] < 160 || P[a] > -110 && P[a] < 0 && P[a + 2] > -430 && P[a + 2] < -340 || P[a] > 215 && P[a] < 300 && P[a + 2] > -275 && P[a + 2] < -222, k = pit ? 9999 : Math.floor((P[a] - BOX.x0) / 420) + 20 * Math.floor((P[a + 2] - BOX.z0) / 420); let B = bins.get(k); B || bins.set(k, B = []); B.push(t[i], t[i + 1], t[i + 2]);
+    }
+    const pa = new T.BufferAttribute(P, 3), na = new T.BufferAttribute(nor, 3);
     for (const [key, B] of bins) {
       const g = new T.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('normal', na); g.setIndex(new T.BufferAttribute(new Uint32Array(B), 1));
-      const bb = new T.Box3(), q = new T.Vector3(); for (const i of B) bb.expandByPoint(q.fromArray(p, i * 3)); g.boundingBox = bb; g.boundingSphere = bb.getBoundingSphere(new T.Sphere());
+      const bb = new T.Box3(), q = new T.Vector3(); for (const i of B) bb.expandByPoint(q.fromArray(P, i * 3)); g.boundingBox = bb; g.boundingSphere = bb.getBoundingSphere(new T.Sphere());
       const o = new T.Mesh(g, mat); o.receiveShadow = true; o.castShadow = n !== 'bed' && key !== 9999; /* the ground round the sunken theatre must not shade it */ grp.add(o);
     }
     const K = D[n + 'K']; for (let i = 0; i < K.length; i += 7) { const ax = K[i] / 16, ay = K[i + 1] / 64, az = K[i + 2] / 16, bx = K[i + 3] / 16, by = K[i + 4] / 64, bz = K[i + 5] / 16, d = K[i + 6] / 16; quads.wall(ax, az, bx, bz, ay - d, by - d, ay, by, 0, 10, 0, 0, d); }
   }
+  copings(S, grp);
   // road paint
   let M = avenue(D.mk, S); if (self.__still) S.mk = M; if (D.bars) M = Array.from(M).concat(D.bars); const n = M.length / 6, p = new Float32Array(n * 12), ix = new Uint32Array(n * 6);
   for (let i = 0; i < n; i++) {

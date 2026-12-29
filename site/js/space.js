@@ -1,9 +1,10 @@
 // Heights, collisions and street look-ups
 import { BOX } from './core.js';
 import { PIT, inPit, drop, tunnel, inCut, TUN, pom, POM, ger, lift, far } from './pit.js';
+import { Ribbons } from './ribbon.js';
 const G = 20;
 export class Space {
-  constructor(D, water) { this.D = D; this.H = D.H; [, , , , this.C, this.NX, this.NZ] = D.box; this.cells = new Map(); this.refine(D); this.raise(D); this.water = water; this.streets(); }
+  constructor(D, water) { this.D = D; this.H = D.H; [, , , , this.C, this.NX, this.NZ] = D.box; this.cells = new Map(); this.refine(D); this.raise(D); this.rib = new Ribbons(D); this.water = water; this.streets(); }
   // near the streets of the hills a cell of the grid is cut into 5 x 5 (tools/level.py), so that the roadway is level from side to side
   refine(D) {
     const N = 5, R = N + 1, n = this.NX, C = this.C, { fi, fh, landV: V, landT: Q } = D; if (!fi) return; const ix = this.fi = new Int32Array(D.H.length).fill(-1), F = this.fh = new Float32Array(fh.length), id = new Map(), v = Array.from(V), t = [], W = (this.NX - 1) * N + 1;
@@ -15,6 +16,12 @@ export class Space {
     }
     const T = new Uint32Array(Q.length + t.length); T.set(Q); T.set(t, Q.length); D.landV = v; D.landT = T;
   }
+  // plants keep off the walls of the map, the low walls of the paths and the paths themselves
+  tight(x, z, r) {
+    if (!this.wl) { this.wl = new Map(); const add = (ax, az, bx, bz, t) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 6)); for (let i = 0; i < n; i++) { const p = [ax + (bx - ax) * i / n, az + (bz - az) * i / n, ax + (bx - ax) * (i + 1) / n, az + (bz - az) * (i + 1) / n, t], k = Math.floor((p[0] + p[2]) / 16) * 4096 + Math.floor((p[1] + p[3]) / 16); let l = this.wl.get(k); l || this.wl.set(k, l = []); l.push(p); } }; const W = this.D.walls; for (let i = 0; i < W.length; i += 5) if (W[i + 4] < 2) add(W[i] / 16, W[i + 1] / 16, W[i + 2] / 16, W[i + 3] / 16, W[i + 4] ? .8 : .13); for (const m of this.murets || []) add(m[0], m[1], m[2], m[3], .17); }
+    for (let i = Math.floor(x / 8) - 1; i <= Math.floor(x / 8) + 1; i++) for (let j = Math.floor(z / 8) - 1; j <= Math.floor(z / 8) + 1; j++) for (const [ax, az, bx, bz, t] of this.wl.get(i * 4096 + j) || []) { const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - ax - dx * u, z - az - dz * u) < t + r) return true; }
+    return false;
+  }
   fine(x, z) { const i = Math.floor((x - BOX.x0) / this.C), j = Math.floor((z - BOX.z0) / this.C); return !!this.fi && i >= 0 && j >= 0 && i < this.NX && j < this.NZ && this.fi[j * this.NX + i] >= 0; }
   raise(D) { // the platform of the lighthouse, on the grid, on the land drawn from it and under the buildings
     const n = this.NX, F = this.F = new Float32Array(this.H.length), f = new Map(); for (let k = 0; k < F.length; k++) { const v = lift(BOX.x0 + k % n * this.C, BOX.z0 + Math.floor(k / n) * this.C); if (v > .01) { F[k] = v; f.set(k, v); } }
@@ -24,7 +31,8 @@ export class Space {
   // y, when given, is the height of whoever asks: it tells the road in the tunnel from the hill above it
   h(x, z, y) { if (inPit(x, z)) return PIT.y; const g = this.raw(x, z); if (z > 488 && z < 592 && x > 74 && x < 141) return far(x, z, g, this.up(x, z)); const t = tunnel(x, z, y); return t ? t.in ? t.F : t.cut ? g + (t.F - g) * t.e * t.e * (3 - 2 * t.e) : Math.max(g, t.hill) : x > 184 && x < 333 && z < 30 && z > -38 && (x < 262 || x > 325 || z > -14 && x < 279 || z < -14 && x < 280) ? ger(x, z, pom(x, z, g, y), y) : pom(x, z, g - drop(x, z), y); }
   roof(x, z, y) { const t = tunnel(x, z, y); return t?.in ? TUN.floor(t.s) + TUN.vault(t.t) : 1e9; }
-  raw(x, z) { const u = Math.min(Math.max((x - BOX.x0) / this.C, 0), this.NX - 1.001), v = Math.min(Math.max((z - BOX.z0) / this.C, 0), this.NZ - 1.001), i = u | 0, j = v | 0, k = j * this.NX + i, o = this.fi ? this.fi[k] : -1; let a = u - i, b = v - j, H = this.H, p, q, r, t; if (o >= 0) { a *= 5; b *= 5; const c = Math.min(a | 0, 4), d = Math.min(b | 0, 4), m = o + d * 6 + c; a -= c; b -= d; H = this.fh; p = H[m]; q = H[m + 1]; r = H[m + 6]; t = H[m + 7]; } else { p = H[k]; q = H[k + 1]; r = H[k + this.NX]; t = H[k + this.NX + 1]; } return (a + b < 1 ? p + (q - p) * a + (r - p) * b : t + (r - t) * (1 - a) + (q - t) * (1 - b)) / 64; }
+  raw(x, z) { return this.rib.h(x, z) ?? this.base(x, z); }
+  base(x, z) { const u = Math.min(Math.max((x - BOX.x0) / this.C, 0), this.NX - 1.001), v = Math.min(Math.max((z - BOX.z0) / this.C, 0), this.NZ - 1.001), i = u | 0, j = v | 0, k = j * this.NX + i, o = this.fi ? this.fi[k] : -1; let a = u - i, b = v - j, H = this.H, p, q, r, t; if (o >= 0) { a *= 5; b *= 5; const c = Math.min(a | 0, 4), d = Math.min(b | 0, 4), m = o + d * 6 + c; a -= c; b -= d; H = this.fh; p = H[m]; q = H[m + 1]; r = H[m + 6]; t = H[m + 7]; } else { p = H[k]; q = H[k + 1]; r = H[k + this.NX]; t = H[k + this.NX + 1]; } return (a + b < 1 ? p + (q - p) * a + (r - p) * b : t + (r - t) * (1 - a) + (q - t) * (1 - b)) / 64; }
   wet(x, z) { const i = Math.floor(x - BOX.x0), j = Math.floor(z - BOX.z0); if (i < 0 || j < 0 || i >= 3350 || j >= 2600) return true; const k = j * 3350 + i; return (this.water[k >> 3] >> (k & 7) & 1) === 1; }
   add(x0, z0, x1, z1, o) { for (let i = Math.floor(x0 / G); i <= Math.floor(x1 / G); i++) for (let j = Math.floor(z0 / G); j <= Math.floor(z1 / G); j++) { const k = i * 4096 + j; let c = this.cells.get(k); c || this.cells.set(k, c = []); c.push(o); } }
   solid(rings, lo, hi, st = 0) { const o = { rings, lo, hi, st }; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of rings[0]) { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); } this.add(a, b, c, d, Object.assign(o, { a, b, c, d })); return o; }

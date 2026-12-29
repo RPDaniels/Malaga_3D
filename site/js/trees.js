@@ -56,17 +56,30 @@ function models() {
   mk(23, palm(13.5, .72, 26, 1.75));
   return out;
 }
-// Around the Alcazaba and Gibralfaro no crown grows through a rampart: the tree steps aside, or is smaller, or is not there
-const REACH = [3.6, 3.4, 3.2, 1.5, 1.05, 3.3, 4.8, 2.1];
-function clearOfWalls(S, x, z, k, c) {
-  const fort = new Set(); for (let i = Math.floor((x - 12) / 20); i <= Math.floor((x + 12) / 20); i++) for (let j = Math.floor((z - 12) / 20); j <= Math.floor((z + 12) / 20); j++) for (const o of S.cells.get(i * 4096 + j) || []) if (o.t === .8 || o.st === 4) fort.add(o); if (!fort.size) return [x, z, c];
-  const sd = (ax, az, bx, bz, x, z) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
-  const gap = (x, z) => { let g = 99; for (const o of fort) { if (!o.rings) { g = Math.min(g, sd(o.ax, o.az, o.bx, o.bz, x, z) - o.t); continue; } if (x < o.a - 9 || x > o.c + 9 || z < o.b - 9 || z > o.d + 9) continue; if (S.inPoly(o.rings, x, z)) return -1; for (const r of o.rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) g = Math.min(g, sd(r[j][0], r[j][1], r[i][0], r[i][1], x, z)); } return g; };
-  const R = REACH[k] * c * 1.08 + .3, g0 = gap(x, z); if (g0 >= R) return [x, z, c];
-  const wide = { 6: 6.5, 5: 5, 4: 4, 3: 3, 2: 2, 1: 1.2, 0: 1.8 }, roads = S.near(x, z, l => !l.tun), h0 = S.h(x, z), ok = (x, z) => { if (S.wet(x, z) || Math.abs(S.h(x, z) - h0) > 3.5) return false; for (const l of roads) for (let i = 1; i < l.pts.length; i++) if (sd(...l.pts[i - 1], ...l.pts[i], x, z) < wide[l.rank] + .6) return false; return !S.probe(x, z, S.h(x, z), .55, .4).b; };
-  let best = null; for (let r = 1; r <= 8; r += 1) for (let a = 0; a < 16; a++) { const X = x + Math.cos(a * .3927) * r, Z = z + Math.sin(a * .3927) * r, g = gap(X, Z); if (g < 1.2 || !ok(X, Z)) continue; const f = Math.min(1, (g - .3) / (R - .3)), v = f * 10 - r * .35; if (!best || v > best[0]) best = [v, X, Z, f]; }
-  if (g0 > 1.2) { const f = (g0 - .3) / (R - .3); if (!best || f * 10 > best[0]) best = [f * 10, x, z, f]; }
-  return best && best[3] > .58 ? [best[1], best[2], c * best[3]] : null;
+// No tree grows into a wall, be it a rampart, a house, a garden wall or the edge of a path: it steps aside, or is smaller, or is not there.
+// A crown that is wholly above a wall may overhang it, but the trunk keeps clear
+const off = (ax, az, bx, bz, x, z) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+export class Clear {
+  constructor(S, models) {
+    this.S = S; this.done = new Map(); this.low = new Map();
+    for (const [ax, az, bx, bz, hi, lo] of S.murets || []) { const o = { ax, az, bx, bz, t: .17, hi, lo }, i = Math.floor(ax / 20) * 4096 + Math.floor(az / 20); let l = this.low.get(i); l || this.low.set(i, l = []); l.push(o); }
+    this.size = models.map(([g]) => { const p = g.attributes.position; let r = 0, h = 0, b = 99; for (let i = 0; i < p.count; i++) { r = Math.max(r, Math.hypot(p.getX(i), p.getZ(i))); h = Math.max(h, p.getY(i)); } for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) > .4 * r) b = Math.min(b, p.getY(i)); return { r, h, b }; });
+  }
+  around(x, z) { const S = this.S, F = new Set(); for (let i = Math.floor((x - 15) / 20); i <= Math.floor((x + 15) / 20); i++) for (let j = Math.floor((z - 15) / 20); j <= Math.floor((z + 15) / 20); j++) { const k = i * 4096 + j; for (const o of S.cells.get(k) || []) if (o.rings || o.t) F.add(o); for (const o of this.low.get(k) || []) F.add(o); } return [...F]; }
+  gap(o, x, z) { if (!o.rings) return off(o.ax, o.az, o.bx, o.bz, x, z) - o.t; if (x < o.a - 10 || x > o.c + 10 || z < o.b - 10 || z > o.d + 10) return 99; if (this.S.inPoly(o.rings, x, z)) return -1; let g = 99; for (const r of o.rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) g = Math.min(g, off(r[j][0], r[j][1], r[i][0], r[i][1], x, z)); return g; }
+  // the largest scale a tree of kind k can have at a point, up to c; 0 when the trunk itself does not fit
+  fit(F, x, z, k, c) {
+    const q = this.size[k], y = this.S.h(x, z); let f = c; for (const o of F) { if (o.hi < y + .15 || o.lo > y + q.h * c * 1.2) continue; const g = this.gap(o, x, z); if (g < .5) return 0; if (g > q.r * f * 1.08) continue; if (o.hi < y + q.b * f * .88 - .1) continue; f = Math.min(f, g / q.r / 1.08); if (o.hi > y + q.b * f * .88 - .1) continue; } return f;
+  }
+  place(x, z, k, c) {
+    const S = this.S, F = this.around(x, z), way = (x, z) => { const l = S.rib.cells.get(Math.floor(x / 10) * 4096 + Math.floor(z / 10)); return !!l && S.rib.h(x, z) !== undefined && l.some(o => o.R.w < 2.5); }; let out = [x, z, c];
+    const f0 = way(x, z) ? 0 : this.fit(F, x, z, k, c); if (f0 < c * .999) {
+      const wide = { 6: 6.5, 5: 5, 4: 4, 3: 3, 2: 2, 1: 1.2, 0: 1.8 }, roads = S.near(x, z, l => !l.tun), h0 = S.h(x, z), ok = (x, z) => { if (S.wet(x, z) || Math.abs(S.h(x, z) - h0) > 3.5 || way(x, z)) return false; for (const l of roads) for (let i = 1; i < l.pts.length; i++) if (off(...l.pts[i - 1], ...l.pts[i], x, z) < wide[l.rank] + .6) return false; for (const [a, b] of this.done.get(Math.floor(x / 20) * 4096 + Math.floor(z / 20)) || []) if (Math.hypot(a - x, b - z) < 2.2) return false; return !S.probe(x, z, S.h(x, z), .55, .4).b; };
+      let best = f0 > 0 ? [f0 / c * 10, x, z, f0] : null; for (let r = 1; r <= 8; r += 1) { if (best && best[0] >= 10 - r * .5) break; for (let a = 0; a < 16; a++) { const X = x + Math.cos(a * .3927) * r, Z = z + Math.sin(a * .3927) * r, f = this.fit(F, X, Z, k, c), v = f / c * 10 - r * .5; if (f > 0 && (!best || v > best[0]) && ok(X, Z)) best = [v, X, Z, f]; } }
+      if (!best || best[3] < c * .5) return null; out = [best[1], best[2], best[3] * .995];
+    }
+    const i = Math.floor(out[0] / 20) * 4096 + Math.floor(out[1] / 20); let l = this.done.get(i); l || this.done.set(i, l = []); l.push(out); return out;
+  }
 }
 export class Forest {
   constructor(D, S, Q = 1) {
@@ -74,8 +87,8 @@ export class Forest {
       vp: 'varying vec3 vW;', v: 'vec3 wp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;float sw=smoothstep(2.,10.,transformed.y);transformed.x+=(sin(uT*1.1+wp.x*.11+wp.z*.07)+.4*sin(uT*2.7+wp.x*.5+transformed.y))*.09*sw;transformed.y+=sin(uT*1.9+wp.z*.4+transformed.x*.8)*.045*sw;vW=wp;', fp: 'varying vec3 vW;',
       f: '{vec3 lt=texture2D(uLight,lightUV(vW.xz)).rgb;float k=h21(floor(vW.xz/9.));diffuseColor.rgb*=(.86+.3*k)*1.35;diffuseColor.rgb*=mix(.7,1.,lt.r);vec3 V=normalize(vW-cameraPosition);totalEmissiveRadiance+=diffuseColor.rgb*uSunC*pow(max(dot(V,uSun),0.),4.)*.55*(1.-uNight);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.66,.33)*lt.g*uNight*.42;}'
     });
-    mat.shadowSide = T.DoubleSide; const M = models(), W = MORE.length ? [...D.trees, ...MORE.map((v, i) => i % 4 < 2 ? v * 16 : i % 4 === 3 ? v * 100 : v)] : D.trees, bins = new Map(), S_ = LOW ? 60 : 120; this.mat = mat;
-    for (let i = 0; i < W.length; i += 4) { let x = W[i] / 16, z = W[i + 1] / 16; let k = W[i + 2], tall = 1; if (z < -620 && x === 0) continue; if (i < D.trees.length && k !== 1 && x > -330 && x < 235) { const d = z - 52 + (x + 300) * .342; if (Math.abs(d) < 15 && (Math.round(x / 5) % 4)) { k = 1; tall = 1.12; } } /* the date palms that line the Paseo del Parque */ if (x > -575 && x < -530 && z > -255 && z < -212) { if (x < -550) { k = 1; tall = 1.42; } else k = 3; } /* Plaza de la Constitución: the row is tall palms, the three by the fountain are orange trees */ if (NOTREE.some(p => Math.hypot(p[0] - x, p[1] - z) < p[2]) || k === 3 && S.tables?.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.9)) continue; if (PLAQUES.some(p => Math.hypot(p[0] - x, p[1] - z) < (p[5] ?? 4.5)) || byWall(x, z) || BASINS.some(p => Math.hypot(p[0] - x, p[1] - z) < 5)) continue; let size_ = W[i + 3] / 100 * tall; if (x > -90 && x < 640 && z < -90 && z > -640) { const w = clearOfWalls(S, x, z, k, size_); if (!w) continue; [x, z, size_] = w; } const key = (Math.floor((x - BOX.x0) / S_) * 64 + Math.floor((z - BOX.z0) / S_)) * 8 + k; let b = bins.get(key); b || bins.set(key, b = []); b.push(x, z, size_); this.spots.push([x, z, k]); if (k !== 3) S.circle(x, z, .28, -50, S.h(x, z) + 5); }
+    mat.shadowSide = T.DoubleSide; const M = models(), clear = this.clear = new Clear(S, M); this.lost = this.moved = 0; S.forest = this; const W = MORE.length ? [...D.trees, ...MORE.map((v, i) => i % 4 < 2 ? v * 16 : i % 4 === 3 ? v * 100 : v)] : D.trees, bins = new Map(), S_ = LOW ? 60 : 120; this.mat = mat;
+    for (let i = 0; i < W.length; i += 4) { let x = W[i] / 16, z = W[i + 1] / 16; let k = W[i + 2], tall = 1; if (z < -620 && x === 0) continue; if (i < D.trees.length && k !== 1 && x > -330 && x < 235) { const d = z - 52 + (x + 300) * .342; if (Math.abs(d) < 15 && (Math.round(x / 5) % 4)) { k = 1; tall = 1.12; } } /* the date palms that line the Paseo del Parque */ if (x > -575 && x < -530 && z > -255 && z < -212) { if (x < -550) { k = 1; tall = 1.42; } else k = 3; } /* Plaza de la Constitución: the row is tall palms, the three by the fountain are orange trees */ if (NOTREE.some(p => Math.hypot(p[0] - x, p[1] - z) < p[2]) || k === 3 && S.tables?.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.9)) continue; if (PLAQUES.some(p => Math.hypot(p[0] - x, p[1] - z) < (p[5] ?? 4.5)) || byWall(x, z) || BASINS.some(p => Math.hypot(p[0] - x, p[1] - z) < 5)) continue; let size_ = W[i + 3] / 100 * tall; { const w = clear.place(x, z, k, size_); if (!w) { this.lost++; continue; } if (w[0] !== x || w[1] !== z || w[2] !== size_) this.moved++; [x, z, size_] = w; } const key = (Math.floor((x - BOX.x0) / S_) * 64 + Math.floor((z - BOX.z0) / S_)) * 8 + k; let b = bins.get(key); b || bins.set(key, b = []); b.push(x, z, size_); this.spots.push([x, z, k]); if (k !== 3) S.circle(x, z, .28, -50, S.h(x, z) + 5); }
     const m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), s = new T.Vector3(), p = new T.Vector3(), size = {};
     for (const [key, b] of bins) {
       const k = key % 8, n = b.length / 3, o = M[k].map(g => new T.InstancedMesh(g, mat, n)); let cx = 0, cz = 0;
